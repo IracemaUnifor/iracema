@@ -1,0 +1,15 @@
+PACOTE DE SPRITES INDIVIDUAIS — FASE DA MATA
+=============================================
+
+Pastas:
+- tiles/: blocos de chão, plataformas, parede e canto.
+- vegetacao/: árvores, arbustos, trepadeiras e plantas.
+- elementos/: tronco caído, toco, rochas, caixa, barril, placa, cerca e tocha.
+- itens/: cristal, moeda, poção, baú, fogueira, ossos e crânio.
+- detalhes/: flores, cogumelos, borda de água e cachoeira.
+- fundos/: camadas de cenário para efeito parallax.
+- personagem_referencia/: recortes aproximados dos quadros de personagem mostrados na prancha.
+
+IMPORTANTE:
+Os elementos foram recortados da prancha de referência gerada. O recorte e a remoção do fundo são automáticos e podem deixar pequenas falhas nas bordas ou incluir partes do fundo em alguns sprites. Os tiles e fundos mantêm o fundo original porque fazem parte do cenário. A pasta de personagem é apenas referência visual e os quadros não devem ser considerados uma animação final perfeitamente alinhada.
+Para Unity 2D, importe os PNGs e confira os recortes em tamanho real antes de usar.

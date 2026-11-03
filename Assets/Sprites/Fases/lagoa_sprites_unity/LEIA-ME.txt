@@ -1,0 +1,17 @@
+FASE 5 — A LAGOA | PACOTE DE SPRITES
+
+Conteúdo:
+- 00_pranchas: prancha gerada e referência enviada.
+- 01_tiles_agua: recortes de água, ondas, respingos e plataformas aquáticas.
+- 02_terreno_rochas: recortes de terreno e rochas.
+- 03_vegetacao: palmeiras, folhagens, juncos e cipós.
+- 04_fauna_flora: flores aquáticas, vitórias-régias e animais.
+- 05_objetos_itens: pontes, troncos, caixas, barris, lanternas e itens.
+- 06_fundos_parallax: quatro painéis panorâmicos recortados.
+
+IMPORTANTE:
+Os recortes individuais foram extraídos automaticamente por segmentação da prancha.
+Como os sprites têm detalhes escuros e alguns elementos se encostam, alguns recortes
+podem estar fragmentados, agrupados ou com transparência imperfeita. Revise-os no
+editor de imagem antes de importar como assets finais. A prancha completa está incluída
+para servir de referência visual. Configure os PNGs como Sprite (2D and UI) na Unity.

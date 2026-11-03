@@ -1,0 +1,20 @@
+PACOTE DE SPRITES — FASE SERTÃO (2D)
+
+Conteúdo:
+- 01_terreno_tiles: plataformas, chão, paredes e formações rochosas recortadas.
+- 02_cactos_vegetacao: cactos, arbustos, plantas e vegetação da caatinga.
+- 03_arvores_troncos: árvores secas, árvores retorcidas e troncos.
+- 04_objetos_cenario: objetos de cenário, estruturas e elementos decorativos.
+- 05_itens_coletaveis: itens pequenos recortados da prancha.
+- 06_fundos_parallax: três painéis panorâmicos para camadas de fundo.
+- 07_referencia: prancha gerada e imagem de referência enviada.
+
+IMPORTANTE:
+Os sprites foram recortados automaticamente da prancha de arte. Alguns elementos próximos podem ter sido agrupados no mesmo PNG, e alguns recortes podem precisar de limpeza manual. A transparência foi estimada removendo o fundo azul-escuro conectado às bordas; revise os contornos antes de usar em produção.
+
+Unity:
+1. Extraia a pasta para Assets/Sprites/Ser tao (ou outro local dentro de Assets).
+2. Para PNGs individuais, configure Texture Type = Sprite (2D and UI).
+3. Para pixel art, use Filter Mode = Point (no filter) e Compression = None.
+4. Ajuste Pixels Per Unit de forma consistente entre os sprites.
+5. Os três fundos são panoramas completos e devem permanecer opacos; use-os em camadas separadas para parallax.

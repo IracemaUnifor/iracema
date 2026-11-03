@@ -1,0 +1,13 @@
+PACOTE DE SPRITES — FASE 4: O LITORAL
+
+Conteudo:
+- 01_terreno: recortes de plataformas, areia e rochas.
+- 02_agua_ondas: recortes de agua, ondas e espuma.
+- 03_vegetacao: coqueiros, arbustos, plantas e vegetacao costeira.
+- 04_objetos_cenario: pontes, cais, barco, barris, cercas e elementos decorativos.
+- 06_fundos_parallax: quatro recortes panoramicos para camadas de fundo.
+- 00_pranchas: atlas completo e imagem de referencia enviada.
+
+IMPORTANTE: os PNGs recortados foram extraidos automaticamente da prancha. Alguns podem conter mais de um elemento ou bordas residuais; revise os recortes antes de importar como sprites finais. Os fundos sao recortes da prancha, nao camadas parallax prontas.
+
+Unity: importe PNGs como Sprite (2D and UI). Para pixel art, configure Filter Mode = Point (no filter) e Compression = None.
