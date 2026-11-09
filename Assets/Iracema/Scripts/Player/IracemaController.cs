@@ -39,6 +39,29 @@ namespace Iracema
         public bool Crouching => crouching;
         public bool Attacking => attacking;
 
+        /// <summary>
+        /// Travada por dano, morte ou cena (usado por IracemaCombat): enquanto verdadeiro,
+        /// este script não lê entrada nem mexe em velocidade/animação.
+        /// </summary>
+        public bool Locked { get; set; }
+
+        /// <summary>1 = olhando para a direita, -1 = esquerda.</summary>
+        public int Facing => sr != null && sr.flipX ? -1 : 1;
+
+        public void Face(int dir)
+        {
+            if (dir != 0) sr.flipX = dir < 0;
+        }
+
+        /// <summary>Esquece o estado de ataque/animação (depois de dano, morte ou cena).</summary>
+        public void ResetState()
+        {
+            attacking = false;
+            current = 0;
+            anim.speed = 1f;
+            SetCrouch(false);
+        }
+
         void Awake()
         {
             rb = GetComponent<Rigidbody2D>();
@@ -57,6 +80,7 @@ namespace Iracema
 
         void Update()
         {
+            if (Locked) return;
             var kb = Keyboard.current;
             var pad = Gamepad.current;
             float stick = pad != null ? pad.leftStick.x.ReadValue() + pad.dpad.x.ReadValue() : 0f;
@@ -67,8 +91,10 @@ namespace Iracema
                         || (pad != null && (pad.dpad.down.isPressed || pad.leftStick.y.ReadValue() < -0.5f));
             bool jumpPressed = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.zKey.wasPressedThisFrame))
                                || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-            bool attackPressed = (kb != null && (kb.jKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame))
+            bool attackPressed = (kb != null && (kb.wKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame))
                                  || (pad != null && pad.buttonWest.wasPressedThisFrame);
+            // Diálogos, pausa e transições desligam a entrada (GameInput.Enabled).
+            if (!GameInput.Enabled) { moveX = 0f; down = jumpPressed = attackPressed = false; }
 
             // Cast curto para baixo: não depende do contato da física, que some por um frame quando o colisor muda de tamanho.
             grounded = rb.linearVelocity.y <= 0.01f && rb.Cast(Vector2.down, groundFilter, groundHits, 0.05f) > 0;
@@ -94,6 +120,7 @@ namespace Iracema
 
         void FixedUpdate()
         {
+            if (Locked) return;
             // Ataque no chão e agachada travam o passo; no ar mantém o controle horizontal.
             bool locked = crouching || (attacking && grounded);
             rb.linearVelocity = new Vector2(locked ? 0f : moveX * walkSpeed, rb.linearVelocity.y);

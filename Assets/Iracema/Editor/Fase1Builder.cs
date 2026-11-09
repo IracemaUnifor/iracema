@@ -1,0 +1,810 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEditor.U2D.Sprites;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Iracema.EditorTools
+{
+    /// <summary>
+    /// Menu "Iracema > Gerar Fase 1 (Mata)": monta a fase jogável na cena Fase1_Mata seguindo os
+    /// quadros 7 a 16 do storyboard. Reaproveita a Iracema que já está na cena (IracemaController,
+    /// Animator e colisor do time) e recria todo o resto (cenário, inimigos, HUD).
+    /// </summary>
+    public static class Fase1Builder
+    {
+        const string ScenePath = "Assets/Iracema/Scenes/Fase1_Mata.unity";
+        const string Art = "Assets/Iracema/Art/Fase1";
+        const string IracemaSprites = "Assets/Sprites/Iracema";
+        const string PlayerControllerPath = "Assets/Sprites/Animations/Player.controller";
+        const string BowClipPath = "Assets/Sprites/Animations/Arco_Iracema.anim";
+        const string FontPath = "Assets/Iracema/Fonts/PixelifySans-SemiBold.ttf";
+        const string PanelPath = "Assets/Iracema/Art/UI/panel.png";
+
+        static readonly Color Cream = new Color32(235, 217, 180, 255);
+        static readonly Color Gold = new Color32(255, 211, 107, 255);
+
+        static Font font;
+        static Transform level;
+
+        [MenuItem("Iracema/Gerar Fase 1 (Mata)", priority = 1)]
+        public static void BuildMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!EditorUtility.DisplayDialog("Iracema",
+                    "A cena Fase1_Mata será remontada: a Iracema (Player) e a câmera são mantidas, " +
+                    "o resto é recriado. Continuar?", "Gerar", "Cancelar"))
+                return;
+            Build();
+            EditorUtility.DisplayDialog("Iracema", "Fase 1 gerada!\n\nAbra a cena Titulo e aperte Play, " +
+                                                   "ou aperte Play direto na Fase1_Mata.", "OK");
+        }
+
+        /// <summary>Também usado em linha de comando: -executeMethod Iracema.EditorTools.Fase1Builder.Build</summary>
+        public static void Build()
+        {
+            ConfigureLayers();
+            ConfigureArt();
+            FixIracemaPivots();
+            EnsureBowState();
+            font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+
+            var scene = File.Exists(ScenePath)
+                ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Mantém só a Iracema, a câmera e o EventSystem que o time já montou.
+            IracemaController player = null;
+            Camera cam = null;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (player == null && root.GetComponent<IracemaController>() != null) { player = root.GetComponent<IracemaController>(); continue; }
+                if (cam == null && root.GetComponent<Camera>() != null) { cam = root.GetComponent<Camera>(); continue; }
+                if (root.GetComponent<UnityEngine.EventSystems.EventSystem>() != null) continue;
+                Object.DestroyImmediate(root);
+            }
+
+            level = new GameObject("Fase1").transform;
+            if (player == null) player = CreatePlayer();
+            if (cam == null) cam = CreateCamera();
+
+            var combat = SetupPlayer(player);
+            BuildLevel(out var spawn);
+            var hud = BuildUI(out var dialogue, out var pause);
+            SetupCamera(cam, player.transform);
+
+            var ctrl = new GameObject("PhaseController").AddComponent<PhaseController>();
+            ctrl.transform.SetParent(level);
+            ctrl.player = combat;
+            ctrl.spawnPoint = spawn;
+            ctrl.seivaSprite = Sp("Gerados/seiva");
+            ctrl.conchaSprite = Sp("Gerados/concha");
+
+            var lightGo = new GameObject("Luz Global");
+            lightGo.transform.SetParent(level);
+            var light = lightGo.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Global;
+            light.intensity = 1f;
+            light.color = new Color(0.95f, 1f, 0.92f);
+
+            Layers.Setup(); // grava a matriz de colisão em Physics2D Settings
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuild();
+        }
+
+        // =====================================================================================
+        // Configuração de assets
+
+        static void ConfigureLayers()
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var layers = tagManager.FindProperty("layers");
+            for (int i = 0; i < Layers.Names.Length; i++)
+                layers.GetArrayElementAtIndex(Layers.Ground + i).stringValue = Layers.Names[i];
+            tagManager.ApplyModifiedProperties();
+        }
+
+        static void ConfigureArt()
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (var path in Directory.GetFiles(Art, "*.png", SearchOption.AllDirectories))
+            {
+                string p = path.Replace('\\', '/');
+                if (!(AssetImporter.GetAtPath(p) is TextureImporter imp)) continue;
+                string folder = Path.GetFileName(Path.GetDirectoryName(p));
+                bool generated = folder == "Gerados";
+                bool tiled = folder == "Tiles" || folder == "Fundos" || generated;
+                bool bottom = folder == "Inimigos" || folder == "Vegetacao" || folder == "Elementos"
+                              || folder == "Detalhes" || folder == "Itens";
+
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.spritePixelsPerUnit = generated ? 32 : 100;
+                imp.mipmapEnabled = false;
+                imp.alphaIsTransparency = true;
+                imp.filterMode = FilterMode.Point;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.wrapMode = tiled ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                var s = new TextureImporterSettings();
+                imp.ReadTextureSettings(s);
+                s.spriteMeshType = SpriteMeshType.FullRect;
+                s.spriteAlignment = (int)(bottom ? SpriteAlignment.BottomCenter : SpriteAlignment.Center);
+                imp.SetTextureSettings(s);
+                imp.SaveAndReimport();
+            }
+        }
+
+        /// <summary>
+        /// Os quadros de dano, morte e arco vieram com pivô no centro (os de andar/pular estão nos pés):
+        /// sem isso a Iracema "afunda" no chão nessas animações. Só mexe se ainda estiver no centro.
+        /// </summary>
+        static void FixIracemaPivots()
+        {
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            foreach (var prefix in new[] { "hit_damage_", "death_", "attack_bow_" })
+            foreach (var path in Directory.GetFiles(IracemaSprites, prefix + "*.png"))
+            {
+                var imp = AssetImporter.GetAtPath(path.Replace('\\', '/')) as TextureImporter;
+                if (imp == null) continue;
+                var dp = factory.GetSpriteEditorDataProviderFromObject(imp);
+                if (dp == null) continue;
+                dp.InitSpriteEditorDataProvider();
+                var rects = dp.GetSpriteRects();
+                bool changed = false;
+                foreach (var r in rects)
+                {
+                    if (r.alignment != SpriteAlignment.Center) continue;
+                    r.alignment = SpriteAlignment.BottomCenter;
+                    r.pivot = new Vector2(0.5f, 0f);
+                    changed = true;
+                }
+                if (!changed) continue;
+                dp.SetSpriteRects(rects);
+                dp.Apply();
+                imp.SaveAndReimport();
+            }
+        }
+
+        static Sprite IracemaFrame(string name)
+        {
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath($"{IracemaSprites}/{name}.png"))
+                if (o is Sprite s) return s;
+            return null;
+        }
+
+        /// <summary>Acrescenta o estado "Arco_Iracema" (quadros attack_bow) ao Animator do time, se faltar.</summary>
+        static void EnsureBowState()
+        {
+            var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerControllerPath);
+            if (ac == null) return;
+            foreach (var st in ac.layers[0].stateMachine.states)
+                if (st.state.name == "Arco_Iracema") return;
+
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(BowClipPath);
+            if (clip == null)
+            {
+                clip = new AnimationClip { frameRate = 16f, name = "Arco_Iracema" };
+                var keys = new List<ObjectReferenceKeyframe>();
+                for (int i = 0; i < 8; i++)
+                {
+                    var s = IracemaFrame($"attack_bow_{i:00}");
+                    if (s != null) keys.Add(new ObjectReferenceKeyframe { time = keys.Count / 16f, value = s });
+                }
+                AnimationUtility.SetObjectReferenceCurve(clip,
+                    EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"), keys.ToArray());
+                var settings = AnimationUtility.GetAnimationClipSettings(clip);
+                settings.loopTime = false;
+                AnimationUtility.SetAnimationClipSettings(clip, settings);
+                AssetDatabase.CreateAsset(clip, BowClipPath);
+            }
+            ac.AddMotion(clip, 0);
+            AssetDatabase.SaveAssets();
+        }
+
+        static Sprite Sp(string rel)
+        {
+            var s = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{rel}.png");
+            if (s == null) Debug.LogError($"[Iracema] Sprite não encontrado: {Art}/{rel}.png");
+            return s;
+        }
+
+        // =====================================================================================
+        // Iracema e câmera
+
+        /// <summary>Só usado se a cena não tiver a Iracema: recria a mesma montagem do time.</summary>
+        static IracemaController CreatePlayer()
+        {
+            var go = new GameObject("Player");
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = IracemaFrame("idle_00");
+            sr.sortingOrder = 10;
+            var animator = go.AddComponent<Animator>();
+            animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(PlayerControllerPath);
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 3f;
+            var col = go.AddComponent<CapsuleCollider2D>();
+            col.size = new Vector2(0.45f, 1.615f);
+            col.offset = new Vector2(0f, 0.8075f);
+            return go.AddComponent<IracemaController>();
+        }
+
+        static IracemaCombat SetupPlayer(IracemaController player)
+        {
+            var go = player.gameObject;
+            go.layer = Layers.Player;
+            var rb = go.GetComponent<Rigidbody2D>();
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            var sr = go.GetComponent<SpriteRenderer>();
+            if (sr != null) sr.sortingOrder = 20;
+            var combat = go.GetComponent<IracemaCombat>();
+            if (combat == null) combat = go.AddComponent<IracemaCombat>();
+            combat.arrowSprite = Sp("Gerados/flecha");
+            return combat;
+        }
+
+        static Camera CreateCamera()
+        {
+            var go = new GameObject("Main Camera") { tag = "MainCamera" };
+            var cam = go.AddComponent<Camera>();
+            go.AddComponent<AudioListener>();
+            go.transform.position = new Vector3(0, 0, -10);
+            return cam;
+        }
+
+        static void SetupCamera(Camera cam, Transform target)
+        {
+            cam.orthographic = true;
+            cam.orthographicSize = 5f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.05f, 0.1f, 0.08f);
+            var follow = cam.GetComponent<CameraFollow>();
+            if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow>();
+            follow.target = target;
+            follow.bounds = new Rect(-6f, -3f, 220f, 17f);
+            cam.transform.position = new Vector3(target.position.x, target.position.y + 1.6f, -10f);
+        }
+
+        // =====================================================================================
+        // Fase (quadros 7 a 16). Pulo da Iracema: ~2 m de altura e ~2,6 m de distância.
+
+        static void BuildLevel(out Transform spawn)
+        {
+            Backgrounds();
+
+            spawn = new GameObject("Inicio").transform;
+            spawn.SetParent(level);
+            spawn.position = new Vector3(2f, 0.1f, 0f);
+            Kill(-6f, 216f, -4.5f);
+
+            // Quadro 7 — Entrada da mata
+            Ground(-6f, 21f, 0f);
+            Decor("Elementos/signpost", 5f, 0f, -5, 1.2f);
+            Tree("tree_large_01", -2f, 0f); Tree("tree_large_03", 9f, 0f); Tree("tree_large_02", 16f, 0f);
+            Decor("Vegetacao/bush_01", 12f, 0f, -6, 1f);
+            Hint(-6f, 12f, "← → OU A D: ANDAR    ESPAÇO OU Z: PULAR    ↓ OU S: AGACHAR");
+
+            // Quadro 8 — Movimentação na floresta (buraco e degrau)
+            Ground(23f, 33f, 0f);
+            Ground(33f, 60f, 1.2f);
+            Decor("Elementos/fallen_log", 27f, 0f, -5, 1f);
+            Decor("Detalhes/mushrooms", 30f, 0f, 5, 1f);
+            Tree("tree_large_04", 26f, 0f);
+            Hint(17f, 22f, "PULE O BURACO!");
+
+            // Quadros 9 e 10 — Primeiro inimigo natural e ataque com a lança
+            CheckpointAt(35f, 1.2f);
+            Hint(35f, 41f, "J OU C: GOLPE DE LANÇA");
+            Cobra(43f, 1.2f, 1.8f);
+            Cobra(53f, 1.2f, 2.5f);
+            Tree("tree_large_01", 47f, 1.2f); Tree("tree_small_01", 57f, 1.2f);
+            Decor("Vegetacao/plants_row_01", 39f, 1.2f, 25, 1f);
+            Pick("Gerados/caju", 58f, 2f, PickupKind.Fruto, 2, 2f);
+
+            // Quadro 11 — Área vertical e saltos
+            Ground(60f, 80f, 0f);
+            Platform(64f, 67f, 1.6f);
+            Platform(68.5f, 71.5f, 3.2f);
+            Platform(73f, 77f, 4.6f);
+            Pick("Gerados/caju", 75f, 5.2f, PickupKind.Fruto, 3, 2f);
+            Pick("Gerados/concha", 74f, 5.2f, PickupKind.Concha, 50, 2f);
+            Ground(80f, 84f, 1.5f);
+            Ground(84f, 88f, 3f);
+            Ground(88f, 112f, 0f);
+            Tree("tree_large_03", 70f, 0f); Tree("tree_large_02", 86f, 3f);
+            Hint(60f, 66f, "SUBA PELAS PLATAFORMAS: HÁ ALGO LÁ EM CIMA");
+
+            // Quadro 12 — Coleta de Seiva
+            CheckpointAt(90f, 0f);
+            Hint(91f, 97f, "QUEBRE FOGUEIRAS E PLANTAS SAGRADAS COM A LANÇA PARA COLETAR SEIVA");
+            Breakable("Itens/campfire", 95f, 0f, 3, 1.3f);
+            Breakable("Itens/campfire", 99f, 0f, 3, 1.3f);
+            Breakable("Detalhes/flowers", 103f, 0f, 3, 1.3f);
+            Decor("Elementos/torch", 92f, 0f, -5, 1f);
+
+            // Quadro 13 — Descoberta do arco e flecha
+            Decor("Itens/treasure_chest", 109f, 0f, -4, 1.4f);
+            var bow = Pick("Gerados/arco", 109f, 1.3f, PickupKind.Subarma, 1, 2.5f);
+            bow.subweapon = Subweapon.Arco;
+            bow.message = "ARCO E FLECHA!  K OU L: ATIRAR (GASTA 1 SEIVA)";
+
+            // Quadro 14 — Uso do arco em inimigo distante
+            Ground(112f, 120f, 0f);
+            Ground(122f, 140f, 0f);
+            Platform(127f, 129.5f, 1.4f);
+            Ground(130f, 136f, 2.8f);
+            Cobra(134f, 2.8f, 0f, spitter: true);
+            Hint(113f, 121f, "A COBRA NO ALTO CUSPE VENENO: ACERTE-A DE LONGE COM O ARCO");
+            Tree("tree_large_04", 138f, 0f);
+
+            // Quadro 15 — Combate combinado e obstáculos
+            CheckpointAt(141f, 0f);
+            Ground(140f, 170f, 0f);
+            Thorns(144f, 147f, 0f);
+            Platform(143.5f, 147.5f, 1.6f);
+            Cobra(151f, 0f, 2f);
+            Thorns(155f, 159f, 0f);
+            Platform(154.5f, 159.5f, 1.7f);
+            Pick("Gerados/caju", 157f, 2.3f, PickupKind.Fruto, 2, 2f);
+            Cobra(161.5f, 0f, 1.5f);
+            Thorns(164f, 166f, 0f);
+            Cobra(168f, 0f, 1f);
+            Tree("tree_large_01", 149f, 0f); Tree("tree_large_03", 162f, 0f);
+            Hint(141f, 145f, "CUIDADO COM OS ESPINHOS!");
+
+            // Arena — Onça da Mata (vilã: conta quem é Iracema e o encontro com Martim)
+            CheckpointAt(171f, 0f);
+            Ground(170f, 196f, 0f);
+            BuildArena();
+
+            // Quadro 16 — Saída da mata, visão do rio
+            Ground(196f, 212f, 0f);
+            Wall(212f, 214f, 0f, 10f);
+            Decor("Detalhes/waterfall", 210f, 0f, -8, 2f);
+            Decor("Detalhes/water_edge", 206f, 0f, -6, 2f);
+            Tree("tree_large_02", 199f, 0f);
+            var exit = Zone<LevelExit>("Saida", 204f, 0f, 2f, 6f);
+            exit.nextScene = SceneNames.Fase2;
+        }
+
+        static void BuildArena()
+        {
+            var root = new GameObject("Arena da Onca").transform;
+            root.SetParent(level);
+
+            var gateA = Wall(173f, 174f, 0f, 9f);
+            var gateB = Wall(194f, 195f, 0f, 9f);
+            gateA.name = "Portao Oeste";
+            gateB.name = "Portao Leste";
+
+            Platform(176.5f, 180f, 1.6f);
+            Platform(182.5f, 187.5f, 3.2f);
+            Platform(190f, 193.5f, 1.6f);
+            Tree("tree_large_04", 184.5f, 0f);
+
+            // Grafo de navegação usado pela onça (A*): nós no chão e nas plataformas.
+            var graph = new GameObject("Grafo da Arena").AddComponent<LevelGraph>();
+            graph.transform.SetParent(root);
+            int g0 = graph.AddNode(new Vector2(175f, 0f)), g1 = graph.AddNode(new Vector2(178f, 0f)),
+                g2 = graph.AddNode(new Vector2(181f, 0f)), g3 = graph.AddNode(new Vector2(184.5f, 0f)),
+                g4 = graph.AddNode(new Vector2(188f, 0f)), g5 = graph.AddNode(new Vector2(191.5f, 0f)),
+                g6 = graph.AddNode(new Vector2(193.3f, 0f));
+            int l0 = graph.AddNode(new Vector2(177.2f, 1.6f)), l1 = graph.AddNode(new Vector2(179.3f, 1.6f));
+            int c0 = graph.AddNode(new Vector2(183.3f, 3.2f)), c1 = graph.AddNode(new Vector2(186.7f, 3.2f));
+            int r0 = graph.AddNode(new Vector2(190.7f, 1.6f)), r1 = graph.AddNode(new Vector2(192.8f, 1.6f));
+            graph.Link(g0, g1, false); graph.Link(g1, g2, false); graph.Link(g2, g3, false);
+            graph.Link(g3, g4, false); graph.Link(g4, g5, false); graph.Link(g5, g6, false);
+            graph.Link(l0, l1, false); graph.Link(c0, c1, false); graph.Link(r0, r1, false);
+            graph.Link(g1, l0, true); graph.Link(g2, l1, true); graph.Link(l1, c0, true);
+            graph.Link(g3, c0, true); graph.Link(g4, c1, true); graph.Link(c1, r0, true);
+            graph.Link(g4, r0, true); graph.Link(g5, r1, true);
+
+            // Onça
+            var onca = Enemy<Onca>("Onca da Mata", 189f, 0f, "Inimigos/onca", 1.3f,
+                                   new Vector2(2f, 1.15f), 2, new Vector2(1.8f, 0.9f), root);
+            onca.graph = graph;
+            onca.maxHealth = 16;
+            onca.hitPush = 0.6f;
+            onca.seivaDrop = 5;
+            onca.conchasDrop = 100;
+            onca.GetComponent<Rigidbody2D>().gravityScale = 3f;
+
+            var arena = Zone<BossArena>("Gatilho da Arena", 184f, 0f, 14f, 8f);
+            arena.transform.SetParent(root);
+            arena.boss = onca;
+            arena.gates = new[] { gateA, gateB };
+            arena.cameraBounds = new Rect(173f, -3f, 22f, 14f);
+            arena.before = new[]
+            {
+                new DialogueLine("Onça da Mata", "Filha de Araquém, guardiã do segredo da jurema... por que deixas a sombra da tua mata?"),
+                new DialogueLine("Iracema", "Sigo o caminho das águas. Não me detenhas."),
+                new DialogueLine("Onça da Mata", "Eu vi o dia em que o guerreiro branco surgiu entre as árvores. Tua flecha voou e feriu o rosto dele."),
+                new DialogueLine("Onça da Mata", "E tu quebraste a flecha da paz diante do estrangeiro. Desde então, teu destino deixou de ser só teu."),
+                new DialogueLine("Iracema", "O que fiz, fiz de coração aberto. Não vou fugir dessa lembrança."),
+                new DialogueLine("Onça da Mata", "Então mostra tua força, virgem tabajara!"),
+            };
+            arena.after = new[]
+            {
+                new DialogueLine("Onça da Mata", "Tua lança é firme... mas o caminho é longo. O rio guarda outras memórias."),
+                new DialogueLine("Iracema", "Aceito o que fui. Sigo adiante."),
+            };
+        }
+
+        // ---------------------------------------------------------------- peças
+
+        static GameObject Spr(string name, Sprite sprite, Vector2 pos, int order, float scale = 1f, Transform parent = null)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent != null ? parent : level);
+            go.transform.position = pos;
+            go.transform.localScale = new Vector3(scale, scale, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            return go;
+        }
+
+        static SpriteRenderer Tiled(string name, Sprite sprite, Vector2 center, Vector2 size, int order, Transform parent,
+                                    float scale = 1f)
+        {
+            var go = Spr(name, sprite, center, order, scale, parent);
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.tileMode = SpriteTileMode.Continuous;
+            sr.size = size / scale;
+            return sr;
+        }
+
+        /// <summary>Bloco de chão de x0 a x1 com a superfície em <paramref name="top"/>.</summary>
+        static void Ground(float x0, float x1, float top)
+        {
+            var go = new GameObject($"Chao {x0:0}-{x1:0}") { layer = Layers.Ground };
+            go.transform.SetParent(level);
+            float w = x1 - x0, bottom = -8f;
+            go.transform.position = new Vector3((x0 + x1) / 2f, (top + bottom) / 2f, 0f);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(w, top - bottom);
+
+            const float topH = 1.29f;
+            Tiled("Superficie", Sp("Tiles/chao_topo"), new Vector2((x0 + x1) / 2f, top + 0.25f - topH / 2f),
+                  new Vector2(w, topH), 0, go.transform);
+            float fillTop = top + 0.25f - topH + 0.02f;
+            Tiled("Terra", Sp("Tiles/chao_terra"), new Vector2((x0 + x1) / 2f, (fillTop + bottom) / 2f),
+                  new Vector2(w, fillTop - bottom), -1, go.transform);
+        }
+
+        static GameObject Wall(float x0, float x1, float bottom, float height)
+        {
+            var go = new GameObject("Parede") { layer = Layers.Ground };
+            go.transform.SetParent(level);
+            go.transform.position = new Vector3((x0 + x1) / 2f, bottom + height / 2f, 0f);
+            go.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, height);
+            Tiled("Rocha", Sp("Tiles/chao_terra"), go.transform.position, new Vector2(x1 - x0, height), 1, go.transform);
+            return go;
+        }
+
+        /// <summary>Plataforma de mão única (dá para subir por baixo).</summary>
+        static void Platform(float x0, float x1, float top)
+        {
+            var go = new GameObject($"Plataforma {x0:0}") { layer = Layers.Ground };
+            go.transform.SetParent(level);
+            go.transform.position = new Vector3((x0 + x1) / 2f, top - 0.15f, 0f);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(x1 - x0, 0.3f);
+            col.usedByEffector = true;
+            var eff = go.AddComponent<PlatformEffector2D>();
+            eff.useOneWay = true;
+            eff.surfaceArc = 160f;
+            const float h = 0.69f;
+            Tiled("Visual", Sp("Tiles/plataforma"), new Vector2((x0 + x1) / 2f, top + 0.12f - h / 2f),
+                  new Vector2(x1 - x0, h), 2, go.transform);
+        }
+
+        static void Thorns(float x0, float x1, float y)
+        {
+            var go = new GameObject("Espinhos") { layer = Layers.EnemyAttack };
+            go.transform.SetParent(level);
+            go.transform.position = new Vector3((x0 + x1) / 2f, y + 0.35f, 0f);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(x1 - x0 - 0.2f, 0.5f);
+            go.AddComponent<Hazard>().damage = 1;
+            Tiled("Visual", Sp("Gerados/espinhos"), go.transform.position, new Vector2(x1 - x0, 0.75f), 6, go.transform, 2f);
+        }
+
+        static void Kill(float x0, float x1, float y)
+        {
+            var z = Zone<KillZone>("Buraco", (x0 + x1) / 2f, y - 1f, x1 - x0, 2f);
+            z.damage = 2;
+        }
+
+        static T Zone<T>(string name, float x, float y, float w, float h) where T : Component
+        {
+            var go = new GameObject(name) { layer = Layers.Trigger };
+            go.transform.SetParent(level);
+            go.transform.position = new Vector3(x, y + h / 2f, 0f);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(w, h);
+            return go.AddComponent<T>();
+        }
+
+        static void Hint(float x0, float x1, string text)
+        {
+            var z = Zone<HintZone>("Dica", (x0 + x1) / 2f, -1f, x1 - x0, 12f);
+            z.text = text;
+        }
+
+        static void CheckpointAt(float x, float ground)
+        {
+            var cp = Zone<Checkpoint>("Checkpoint", x, ground, 1.5f, 5f);
+            var p = new GameObject("Retorno").transform;
+            p.SetParent(cp.transform);
+            p.position = new Vector3(x, ground + 0.1f, 0f);
+            cp.respawnPoint = p;
+            Decor("Elementos/torch", x - 1.2f, ground, -4, 1f);
+        }
+
+        static void Decor(string sprite, float x, float y, int order, float scale)
+        {
+            Spr(Path.GetFileName(sprite), Sp(sprite), new Vector2(x, y), order, scale);
+        }
+
+        static void Tree(string sprite, float x, float y)
+        {
+            var go = Spr(sprite, Sp("Vegetacao/" + sprite), new Vector2(x, y - 0.2f), -20, 1.6f);
+            go.GetComponent<SpriteRenderer>().color = new Color(0.8f, 0.88f, 0.8f);
+        }
+
+        static Pickup Pick(string sprite, float x, float y, PickupKind kind, int amount, float scale)
+        {
+            var go = Spr(kind.ToString(), Sp(sprite), new Vector2(x, y), 15, scale);
+            go.layer = Layers.Pickup;
+            var p = go.AddComponent<Pickup>();
+            p.kind = kind;
+            p.amount = amount;
+            return p;
+        }
+
+        static void Breakable(string sprite, float x, float y, int seiva, float scale)
+        {
+            var go = new GameObject("Quebravel " + Path.GetFileName(sprite)) { layer = Layers.Enemy };
+            go.transform.SetParent(level);
+            go.transform.position = new Vector3(x, y, 0f);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(0.9f, 0.9f);
+            col.offset = new Vector2(0f, 0.45f);
+            var vis = Spr("Visual", Sp(sprite), new Vector2(x, y), 4, scale, go.transform);
+            var b = go.AddComponent<Breakable>();
+            b.seiva = seiva;
+            b.body = vis.GetComponent<SpriteRenderer>();
+        }
+
+        static T Enemy<T>(string name, float x, float y, string sprite, float scale, Vector2 bodySize, int contactDamage,
+                          Vector2 contactSize, Transform parent = null) where T : EnemyBase
+        {
+            var go = new GameObject(name) { layer = Layers.Enemy };
+            go.transform.SetParent(parent != null ? parent : level);
+            go.transform.position = new Vector3(x, y + 0.05f, 0f);
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 3f;
+            rb.freezeRotation = true;
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = bodySize;
+            col.offset = new Vector2(0f, bodySize.y / 2f);
+
+            var vis = Spr("Visual", Sp(sprite), new Vector2(x, y + 0.05f), 10, scale, go.transform);
+
+            var hurt = new GameObject("Contato") { layer = Layers.EnemyAttack };
+            hurt.transform.SetParent(go.transform, false);
+            var hc = hurt.AddComponent<BoxCollider2D>();
+            hc.isTrigger = true;
+            hc.size = contactSize;
+            hc.offset = new Vector2(0f, contactSize.y / 2f + 0.05f);
+            hurt.AddComponent<Hazard>().damage = contactDamage;
+
+            var e = go.AddComponent<T>();
+            e.body = vis.GetComponent<SpriteRenderer>();
+            return e;
+        }
+
+        static void Cobra(float x, float y, float range, bool spitter = false)
+        {
+            var c = Enemy<Cobra>(spitter ? "Cobra Cuspideira" : "Cobra", x, y, "Inimigos/cobra", 0.75f,
+                                 new Vector2(0.8f, 1.1f), 1, new Vector2(0.7f, 0.9f));
+            c.maxHealth = 2;
+            c.patrolRange = range;
+            c.spitter = spitter;
+            c.venomSprite = Sp("Gerados/veneno");
+            c.seivaDrop = spitter ? 2 : 1;
+            c.conchasDrop = spitter ? 30 : 10;
+            if (range <= 0f) c.patrolSpeed = 0f;
+        }
+
+        static void Backgrounds()
+        {
+            var root = new GameObject("Fundo (parallax)").transform;
+            root.SetParent(level);
+            void Layer(string sprite, float factor, int order, Color tint)
+            {
+                var sr = Tiled(sprite, Sp("Fundos/" + sprite), new Vector2(100f, 3.2f), new Vector2(300f, 10.6f),
+                               order, root, 4.6f);
+                sr.color = tint;
+                var p = sr.gameObject.AddComponent<Parallax>();
+                p.factorX = factor;
+                p.factorY = 0.9f;
+            }
+            Layer("sky_light", 0.95f, -100, Color.white);
+            Layer("background_far", 0.85f, -90, new Color(0.75f, 0.82f, 0.8f));
+            Layer("background_mid", 0.7f, -80, new Color(0.85f, 0.9f, 0.85f));
+            Layer("background_near", 0.5f, -70, new Color(0.9f, 0.95f, 0.9f));
+        }
+
+        // =====================================================================================
+        // Interface: HUD, dicas, cartela, vida da vilã, diálogo e pausa
+
+        static Hud BuildUI(out DialogueBox dialogue, out PauseMenu pause)
+        {
+            var canvasGo = new GameObject("HUD", typeof(RectTransform)) { layer = 5 };
+            canvasGo.transform.SetParent(level);
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1024, 576);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            var stage = UI("Palco", canvasGo.transform);
+            Place(stage, 0, 0, 1024, 576);
+
+            var hud = canvasGo.AddComponent<Hud>();
+            var panel = AssetDatabase.LoadAssetAtPath<Sprite>(PanelPath);
+
+            // ---- barra superior
+            var bar = Img("Barra", stage, panel, true);
+            Place(bar.rectTransform, 0, 258, 1000, 46);
+            bar.color = new Color(1, 1, 1, 0.9f);
+            Txt("HP", stage, "HP", 18, TextAnchor.MiddleLeft, Gold, -480, 258, 60);
+            hud.heartFull = Sp("Gerados/coracao");
+            hud.heartEmpty = Sp("Gerados/coracao_vazio");
+            hud.hearts = new Image[RunState.MaxHealth];
+            for (int i = 0; i < hud.hearts.Length; i++)
+            {
+                hud.hearts[i] = Img($"Coracao{i + 1}", stage, hud.heartFull);
+                Place(hud.hearts[i].rectTransform, -432 + i * 24, 258, 20, 18);
+            }
+            Txt("SeivaRotulo", stage, "SEIVA", 18, TextAnchor.MiddleLeft, new Color32(120, 220, 130, 255), -150, 258, 80);
+            var seivaIcon = Img("SeivaIcone", stage, Sp("Gerados/seiva"));
+            Place(seivaIcon.rectTransform, -78, 258, 14, 19);
+            hud.seivaText = Txt("Seiva", stage, "00", 20, TextAnchor.MiddleLeft, Cream, -40, 258, 60);
+
+            var frame = Img("Moldura", stage, panel, true);
+            Place(frame.rectTransform, 60, 258, 46, 40);
+            hud.subweaponIcon = Img("Subarma", stage, null);
+            Place(hud.subweaponIcon.rectTransform, 60, 258, 30, 30);
+            hud.subweaponSprites = new[] { null, Sp("Gerados/arco"), null, null, null };
+            hud.subweaponCost = Txt("Custo", stage, "—", 12, TextAnchor.MiddleLeft, Cream, 112, 258, 50);
+
+            Txt("ConchasRotulo", stage, "CONCHAS", 18, TextAnchor.MiddleLeft, Gold, 250, 258, 120);
+            var shell = Img("ConchaIcone", stage, Sp("Gerados/concha"));
+            Place(shell.rectTransform, 352, 258, 22, 20);
+            hud.conchasText = Txt("Conchas", stage, "00000", 20, TextAnchor.MiddleLeft, Cream, 410, 258, 100);
+
+            // ---- dica
+            var hint = Img("Dica", stage, panel, true);
+            Place(hint.rectTransform, 0, -150, 820, 44);
+            hud.hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
+            hud.hintText = Txt("Texto", hint.transform, "", 15, TextAnchor.MiddleCenter, Cream, 0, 0, 800);
+
+            // ---- cartela de título
+            var title = Img("Cartela", stage, panel, true);
+            Place(title.rectTransform, 0, 60, 720, 140);
+            hud.titleGroup = title.gameObject.AddComponent<CanvasGroup>();
+            hud.titleText = Txt("Titulo", title.transform, "", 34, TextAnchor.MiddleCenter, Gold, 0, 22, 700);
+            hud.subtitleText = Txt("Subtitulo", title.transform, "", 16, TextAnchor.MiddleCenter, Cream, 0, -28, 680);
+            hud.subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hud.subtitleText.rectTransform.sizeDelta = new Vector2(660, 50);
+
+            // ---- vida da vilã
+            var boss = UI("Vila", stage);
+            Place(boss, 0, -240, 520, 50);
+            hud.bossGroup = boss.gameObject.AddComponent<CanvasGroup>();
+            hud.bossName = Txt("Nome", boss, "", 16, TextAnchor.MiddleCenter, new Color32(230, 120, 90, 255), 0, 12, 500);
+            var back = Img("Fundo", boss, AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/Gerados/branco.png"));
+            back.color = new Color(0, 0, 0, 0.7f);
+            Place(back.rectTransform, 0, -10, 504, 16);
+            hud.bossFill = Img("Vida", boss, back.sprite);
+            hud.bossFill.color = new Color32(200, 50, 40, 255);
+            hud.bossFill.type = Image.Type.Filled;
+            hud.bossFill.fillMethod = Image.FillMethod.Horizontal;
+            Place(hud.bossFill.rectTransform, 0, -10, 500, 12);
+
+            // ---- diálogo
+            var dlg = Img("Dialogo", stage, panel, true);
+            Place(dlg.rectTransform, 0, -195, 900, 150);
+            dialogue = dlg.gameObject.AddComponent<DialogueBox>();
+            dialogue.group = dlg.gameObject.AddComponent<CanvasGroup>();
+            dialogue.speakerText = Txt("Quem", dlg.transform, "", 18, TextAnchor.UpperLeft, Gold, 0, 48, 840);
+            dialogue.bodyText = Txt("Fala", dlg.transform, "", 18, TextAnchor.UpperLeft, Cream, 0, -14, 840);
+            dialogue.bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            dialogue.bodyText.rectTransform.sizeDelta = new Vector2(840, 90);
+            dialogue.bodyText.lineSpacing = 1.2f;
+            dialogue.bodyText.supportRichText = true;
+            dialogue.promptText = Txt("Avancar", dlg.transform, "ENTER ▶", 12, TextAnchor.LowerRight, Cream, 0, -56, 840);
+
+            // ---- pausa
+            var pauseImg = Img("Pausa", stage, AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/Gerados/branco.png"));
+            pauseImg.color = new Color(0, 0, 0, 0.65f);
+            Place(pauseImg.rectTransform, 0, 0, 2400, 1400);
+            pause = canvasGo.AddComponent<PauseMenu>();
+            pause.group = pauseImg.gameObject.AddComponent<CanvasGroup>();
+            Txt("Titulo", pauseImg.transform, "PAUSA", 40, TextAnchor.MiddleCenter, Gold, 0, 40, 400);
+            Txt("Ajuda", pauseImg.transform, "ENTER / ESC: CONTINUAR      Q / BACKSPACE: SAIR PARA O MENU",
+                16, TextAnchor.MiddleCenter, Cream, 0, -20, 800);
+            Txt("Controles", pauseImg.transform,
+                "ANDAR: ← → / A D     PULAR: ESPAÇO / Z     AGACHAR: ↓ / S     LANÇA: J / C     SUBARMA: K / L",
+                13, TextAnchor.MiddleCenter, new Color(Cream.r, Cream.g, Cream.b, 0.7f), 0, -60, 1000);
+            return hud;
+        }
+
+        static RectTransform UI(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform)) { layer = 5 };
+            go.transform.SetParent(parent, false);
+            return (RectTransform)go.transform;
+        }
+
+        static void Place(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        static Image Img(string name, Transform parent, Sprite sprite, bool sliced = false)
+        {
+            var img = UI(name, parent).gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+            img.raycastTarget = false;
+            img.preserveAspect = !sliced && sprite != null;
+            return img;
+        }
+
+        static Text Txt(string name, Transform parent, string text, int size, TextAnchor anchor, Color color,
+                        float x, float y, float w)
+        {
+            var t = UI(name, parent).gameObject.AddComponent<Text>();
+            if (font != null) t.font = font;
+            t.text = text;
+            t.fontSize = size;
+            t.alignment = anchor;
+            t.color = color;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            Place(t.rectTransform, x, y, w, size + 10);
+            var shadow = t.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, 0.85f);
+            shadow.effectDistance = new Vector2(2, -2);
+            return t;
+        }
+
+        static void AddToBuild()
+        {
+            var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (list.Exists(s => s.path == ScenePath)) return;
+            list.Add(new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+    }
+}

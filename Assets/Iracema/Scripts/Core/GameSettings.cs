@@ -46,6 +46,13 @@ namespace Iracema
             set { Load(); subtitles = value; Save(); }
         }
 
+        /// <summary>Acessibilidade (GDD): desliga o tremor de tela. Ainda sem item no menu de Opções.</summary>
+        public static bool ReduceShake
+        {
+            get => PlayerPrefs.GetInt("iracema.reduzirTremor", 0) == 1;
+            set { PlayerPrefs.SetInt("iracema.reduzirTremor", value ? 1 : 0); PlayerPrefs.Save(); Changed?.Invoke(); }
+        }
+
         public static float Music01 => MusicVolume / (float)VolumeSteps;
         public static float Sfx01 => SfxVolume / (float)VolumeSteps;
 

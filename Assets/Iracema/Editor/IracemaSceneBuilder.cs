@@ -62,7 +62,8 @@ namespace Iracema.EditorTools
             BuildTitle();
             BuildMainMenu();
             BuildIntro();
-            BuildPhase1();
+            // A Fase 1 jogável é montada por "Iracema > Gerar Fase 1 (Mata)"; aqui só cria a provisória se faltar.
+            if (!File.Exists(ScenePath(SceneNames.Fase1))) BuildPhase1();
             AddScenesToBuild();
 
             EditorSceneManager.OpenScene(ScenePath(SceneNames.Title));

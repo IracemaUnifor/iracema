@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Iracema
+{
+    public enum Subweapon { Nenhuma, Arco, Faca, Tocha, Amuleto }
+
+    /// <summary>
+    /// Estado da jornada durante uma fase: vida, Seiva, conchas e a pilha de subarmas.
+    /// A subarma equipada é sempre o topo da pilha (a última coletada), como no GDD:
+    /// "trocar de subarma ocorre ao coletar o item correspondente".
+    /// </summary>
+    public static class RunState
+    {
+        public const int MaxHealth = 10;
+        public const int MaxSeiva = 99;
+
+        public static int Health { get; private set; } = MaxHealth;
+        public static int Seiva { get; private set; }
+        public static int Conchas { get; private set; }
+
+        static readonly Stack<Subweapon> subweapons = new Stack<Subweapon>();
+
+        /// <summary>Último ponto de retorno (checkpoint) alcançado na fase.</summary>
+        public static Vector2 Checkpoint;
+
+        public static event Action Changed;
+
+        public static Subweapon Equipped => subweapons.Count > 0 ? subweapons.Peek() : Subweapon.Nenhuma;
+        public static bool Has(Subweapon w) => subweapons.Contains(w);
+
+        /// <summary>Custo em Seiva de cada subarma (GDD: o uso consome Seiva).</summary>
+        public static int Cost(Subweapon w) => w switch
+        {
+            Subweapon.Arco => 1,
+            Subweapon.Faca => 2,
+            Subweapon.Tocha => 2,
+            Subweapon.Amuleto => 5,
+            _ => 0,
+        };
+
+        /// <summary>Começa a fase com vida cheia e o progresso salvo.</summary>
+        public static void BeginPhase(Vector2 spawn)
+        {
+            Health = MaxHealth;
+            Seiva = SaveSystem.SavedSeiva;
+            Conchas = SaveSystem.SavedConchas;
+            subweapons.Clear();
+            foreach (var s in SaveSystem.SavedSubarmas.Split(','))
+                if (Enum.TryParse(s, out Subweapon w) && w != Subweapon.Nenhuma) subweapons.Push(w);
+            Checkpoint = spawn;
+            Changed?.Invoke();
+        }
+
+        public static void Save(string sceneName)
+        {
+            var list = new List<Subweapon>(subweapons);
+            list.Reverse(); // base -> topo
+            SaveSystem.SaveProgress(sceneName, Seiva, Conchas, string.Join(",", list));
+        }
+
+        public static void Damage(int amount)
+        {
+            Health = Mathf.Max(0, Health - amount);
+            Changed?.Invoke();
+        }
+
+        public static void Heal(int amount)
+        {
+            Health = Mathf.Min(MaxHealth, Health + amount);
+            Changed?.Invoke();
+        }
+
+        public static void RestoreHealth()
+        {
+            Health = MaxHealth;
+            Changed?.Invoke();
+        }
+
+        public static void AddSeiva(int amount)
+        {
+            Seiva = Mathf.Clamp(Seiva + amount, 0, MaxSeiva);
+            Changed?.Invoke();
+        }
+
+        public static bool SpendSeiva(int amount)
+        {
+            if (Seiva < amount) return false;
+            Seiva -= amount;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public static void AddConchas(int amount)
+        {
+            Conchas = Mathf.Min(99999, Conchas + amount);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Empilha a subarma coletada; se já estava na pilha, ela volta para o topo.</summary>
+        public static void Collect(Subweapon w)
+        {
+            if (w == Subweapon.Nenhuma) return;
+            if (subweapons.Contains(w))
+            {
+                var keep = new List<Subweapon>(subweapons);
+                keep.Remove(w);
+                keep.Reverse();
+                subweapons.Clear();
+                foreach (var k in keep) subweapons.Push(k);
+            }
+            subweapons.Push(w);
+            Changed?.Invoke();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Health = MaxHealth;
+            Seiva = 0;
+            Conchas = 0;
+            subweapons.Clear();
+            Changed = null;
+        }
+    }
+}
