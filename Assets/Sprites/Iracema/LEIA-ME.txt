@@ -1,0 +1,7 @@
+Iracema - frames recortados para Unity (referencia)
+
+Pastas/nomes: idle, walk, run, attack_bow, attack_spear, jump, hit_damage e death.
+Cada PNG corresponde a uma célula recortada da prancha gerada.
+
+IMPORTANTE: estes recortes ainda têm o fundo escuro da prancha e não são sprites com transparência real.
+Para usar como sprites finais na Unity, remova o fundo e ajuste o pivô/alinhamento dos quadros. A prancha original também está incluída.
