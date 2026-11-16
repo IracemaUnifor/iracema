@@ -25,6 +25,8 @@ namespace Iracema
         public SpriteRenderer body;
         [Tooltip("O desenho original olha para a direita?")]
         public bool artFacesRight = true;
+        [Tooltip("Quadros de animação (o significado de cada índice está em cada inimigo). Vazio = desenho parado.")]
+        public Sprite[] frames;
 
         public int Health { get; protected set; }
         public EnemyState State { get; private set; } = EnemyState.Parado;
@@ -59,6 +61,14 @@ namespace Iracema
                 body.color = flash > 0f ? new Color(1f, 0.45f, 0.45f, 1f) : Color.white;
                 body.flipX = artFacesRight ? Facing < 0 : Facing > 0;
             }
+        }
+
+        protected bool HasFrames => body != null && frames != null && frames.Length > 0;
+
+        /// <summary>Mostra o quadro <paramref name="i"/> de <see cref="frames"/> (ignora índice fora da lista).</summary>
+        protected void ShowFrame(int i)
+        {
+            if (HasFrames && i >= 0 && i < frames.Length && frames[i] != null) body.sprite = frames[i];
         }
 
         /// <summary>Lógica do estado atual (chamada todo quadro enquanto vivo).</summary>

@@ -19,6 +19,12 @@ namespace Iracema
         [Tooltip("Ícone de cada subarma, na ordem do enum Subweapon (Nenhuma, Arco, Faca, Tocha, Amuleto).")]
         public Sprite[] subweaponSprites;
         public Text subweaponCost;
+        [Tooltip("Inventário: um espaço por subarma, a partir do Arco (Arco, Faca, Tocha...). Teclas 1, 2, 3.")]
+        public Image[] slotFrames;
+        public Image[] slotIcons;
+        public Text[] slotNames;
+        public Text subweaponName;
+        public Color slotSelected = new Color32(255, 211, 107, 255);
 
         [Header("Dica")]
         public CanvasGroup hintGroup;
@@ -29,6 +35,14 @@ namespace Iracema
         public Text titleText;
         public Text subtitleText;
 
+        [Header("Vida e morte")]
+        [Tooltip("Tela vermelha rápida ao levar dano.")]
+        public Image damageFlash;
+        [Tooltip("Tela de morte (\"IRACEMA CAIU\" + Enter/Esc).")]
+        public CanvasGroup deathGroup;
+        [Tooltip("Com esta vida ou menos, os corações piscam.")]
+        public int lowHealth = 3;
+
         [Header("Vilã")]
         public CanvasGroup bossGroup;
         public Text bossName;
@@ -38,11 +52,14 @@ namespace Iracema
         EnemyBase boss;
         Coroutine hintRoutine, titleRoutine;
         string currentHint;
+        Subweapon shownWeapon;
 
         void Awake()
         {
             instance = this;
             if (hintGroup != null) hintGroup.alpha = 0f;
+            if (deathGroup != null) deathGroup.alpha = 0f;
+            if (damageFlash != null) damageFlash.color = Color.clear;
             if (titleGroup != null) titleGroup.alpha = 0f;
             if (bossGroup != null) bossGroup.alpha = 0f;
         }
@@ -62,6 +79,13 @@ namespace Iracema
 
         void Update()
         {
+            // vida baixa: os corações cheios piscam
+            if (hearts != null && RunState.Health > 0 && RunState.Health <= lowHealth)
+            {
+                float a = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f ? 1f : 0.35f;
+                for (int i = 0; i < hearts.Length && i < RunState.Health; i++)
+                    if (hearts[i] != null) hearts[i].color = new Color(1f, 1f, 1f, a);
+            }
             if (boss != null && bossFill != null)
                 bossFill.fillAmount = Mathf.MoveTowards(bossFill.fillAmount,
                     Mathf.Clamp01(boss.Health / (float)boss.maxHealth), Time.deltaTime);
@@ -71,18 +95,62 @@ namespace Iracema
         {
             if (hearts != null)
                 for (int i = 0; i < hearts.Length; i++)
-                    if (hearts[i] != null) hearts[i].sprite = i < RunState.Health ? heartFull : heartEmpty;
+                    if (hearts[i] != null)
+                    {
+                        hearts[i].sprite = i < RunState.Health ? heartFull : heartEmpty;
+                        hearts[i].color = Color.white;
+                    }
             if (seivaText != null) seivaText.text = RunState.Seiva.ToString("00");
             if (conchasText != null) conchasText.text = RunState.Conchas.ToString("00000");
             if (subweaponIcon != null)
             {
-                int i = (int)RunState.Equipped;
-                var s = subweaponSprites != null && i < subweaponSprites.Length ? subweaponSprites[i] : null;
+                var s = WeaponSprite(RunState.Equipped);
                 subweaponIcon.sprite = s;
                 subweaponIcon.enabled = s != null;
             }
             if (subweaponCost != null)
-                subweaponCost.text = RunState.Equipped == Subweapon.Nenhuma ? "—" : "-" + RunState.Cost(RunState.Equipped);
+                subweaponCost.text = RunState.Equipped == Subweapon.Nenhuma ? "SEM ARMA" : "-" + RunState.Cost(RunState.Equipped) + " SEIVA";
+            if (subweaponName != null)
+                subweaponName.text = RunState.Equipped == Subweapon.Nenhuma ? "" : RunState.Equipped.ToString().ToUpperInvariant();
+
+            for (int i = 0; slotIcons != null && i < slotIcons.Length; i++)
+            {
+                var w = (Subweapon)(i + 1);
+                bool owned = RunState.Has(w), on = owned && RunState.Equipped == w;
+                if (slotIcons[i] != null)
+                {
+                    slotIcons[i].sprite = WeaponSprite(w);
+                    slotIcons[i].enabled = owned && slotIcons[i].sprite != null;
+                    slotIcons[i].color = on ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+                }
+                if (slotFrames != null && i < slotFrames.Length && slotFrames[i] != null)
+                    slotFrames[i].color = on ? slotSelected : new Color(1f, 1f, 1f, owned ? 0.7f : 0.3f);
+                if (slotNames != null && i < slotNames.Length && slotNames[i] != null)
+                    slotNames[i].color = on ? slotSelected : new Color(1f, 1f, 1f, owned ? 0.85f : 0.3f);
+            }
+
+            if (RunState.Equipped != shownWeapon)
+            {
+                shownWeapon = RunState.Equipped;
+                if (subweaponIcon != null && isActiveAndEnabled) StartCoroutine(Pop(subweaponIcon.rectTransform));
+            }
+        }
+
+        Sprite WeaponSprite(Subweapon w)
+        {
+            int i = (int)w;
+            return subweaponSprites != null && i < subweaponSprites.Length ? subweaponSprites[i] : null;
+        }
+
+        /// <summary>O ícone "salta" ao trocar de subarma.</summary>
+        IEnumerator Pop(RectTransform rt)
+        {
+            for (float t = 0f; t < 0.2f; t += Time.unscaledDeltaTime)
+            {
+                rt.localScale = Vector3.one * Mathf.Lerp(1.45f, 1f, t / 0.2f);
+                yield return null;
+            }
+            rt.localScale = Vector3.one;
         }
 
         // ---------------------------------------------------------------- API estática
@@ -128,6 +196,28 @@ namespace Iracema
             yield return Fade(titleGroup, 1f, 0.6f);
             yield return new WaitForSeconds(duration);
             yield return Fade(titleGroup, 0f, 0.8f);
+        }
+
+        public static void FlashDamage()
+        {
+            if (instance == null || instance.damageFlash == null) return;
+            instance.StartCoroutine(instance.Flash());
+        }
+
+        IEnumerator Flash()
+        {
+            for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+            {
+                damageFlash.color = new Color(0.8f, 0f, 0f, 0.35f * (1f - t / 0.3f));
+                yield return null;
+            }
+            damageFlash.color = Color.clear;
+        }
+
+        public static void ShowDeath(bool show)
+        {
+            if (instance == null || instance.deathGroup == null) return;
+            instance.StartCoroutine(instance.Fade(instance.deathGroup, show ? 1f : 0f, show ? 0.5f : 0.3f));
         }
 
         public static void ShowBoss(EnemyBase enemy)

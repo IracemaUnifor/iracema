@@ -5,7 +5,8 @@ namespace Iracema
 {
     /// <summary>
     /// Movimentação da Iracema: andar, pular, agachar e atacar (lança).
-    /// Teclado: ←/→ ou A/D anda, Espaço/Z pula, ↓/S agacha, J/C ataca (X fica livre: é "Voltar" nos menus).
+    /// Teclado: ←/→ ou A/D anda (toque duplo corre), Espaço/Z pula (segurar = mais alto), ↓/S agacha,
+    /// J/W/C ataca (X fica livre: é "Voltar" nos menus).
     /// Controle: analógico/direcional anda e agacha, A (Sul) pula, X (Oeste) ataca.
     /// As animações são tocadas por nome direto no Animator (sem transições no controller).
     /// </summary>
@@ -14,11 +15,20 @@ namespace Iracema
     {
         [SerializeField] float walkSpeed = 3.5f;
         [SerializeField] float jumpSpeed = 11f;
+        [Header("Correr (toque duplo na direção)")]
+        [SerializeField] float runSpeed = 6f;
+        [Tooltip("Tempo máximo entre os dois toques para correr.")]
+        [SerializeField] float doubleTapTime = 0.35f;
+        [Header("Pulo segurando o botão")]
+        [Tooltip("Enquanto segura o pulo (até este tempo), a gravidade cai pela metade: pulo um pouco mais alto.")]
+        [SerializeField] float jumpHoldTime = 0.18f;
+        [SerializeField, Range(0.2f, 1f)] float jumpHoldGravity = 0.5f;
         [Tooltip("Fração da altura do colisor enquanto agachada.")]
         [SerializeField, Range(0.3f, 1f)] float crouchHeight = 0.6f;
 
         static readonly int Idle = Animator.StringToHash("Idle_Iracema");
         static readonly int Walk = Animator.StringToHash("Andando_Iracema");
+        static readonly int Run = Animator.StringToHash("Correndo_Iracema");
         static readonly int Jump = Animator.StringToHash("Pulando_Iracema");
         static readonly int Crouch = Animator.StringToHash("Agachando_Iracema");
         static readonly int Attack = Animator.StringToHash("Ataque_Lanca_Iracema");
@@ -32,12 +42,16 @@ namespace Iracema
         readonly RaycastHit2D[] groundHits = new RaycastHit2D[4];
 
         float moveX;
-        bool grounded, crouching, attacking;
+        bool grounded, crouching, attacking, running;
+        int lastTapDir;
+        bool wasMoving, tapRun;
+        float lastTapTime = -1f, jumpHeld, baseGravity;
         int current;
 
         public bool Grounded => grounded;
         public bool Crouching => crouching;
         public bool Attacking => attacking;
+        public bool Running => running;
 
         /// <summary>
         /// Travada por dano, morte ou cena (usado por IracemaCombat): enquanto verdadeiro,
@@ -57,6 +71,8 @@ namespace Iracema
         public void ResetState()
         {
             attacking = false;
+            running = tapRun = false;
+            if (rb != null && baseGravity > 0f) rb.gravityScale = baseGravity;
             current = 0;
             anim.speed = 1f;
             SetCrouch(false);
@@ -71,6 +87,7 @@ namespace Iracema
             rb.freezeRotation = true;
             // Sem atrito: não gruda em paredes nem perde velocidade no chão.
             col.sharedMaterial = new PhysicsMaterial2D("Iracema") { friction = 0f };
+            baseGravity = rb.gravityScale;
             standSize = col.size;
             standOffset = col.offset;
             // Chão = qualquer contato com normal apontando para cima (dispensa layer "Ground").
@@ -91,10 +108,26 @@ namespace Iracema
                         || (pad != null && (pad.dpad.down.isPressed || pad.leftStick.y.ReadValue() < -0.5f));
             bool jumpPressed = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.zKey.wasPressedThisFrame))
                                || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-            bool attackPressed = (kb != null && (kb.wKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame))
+            bool jumpHeldNow = (kb != null && (kb.spaceKey.isPressed || kb.zKey.isPressed))
+                               || (pad != null && pad.buttonSouth.isPressed);
+            bool attackPressed = (kb != null && (kb.jKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame
+                                                 || kb.cKey.wasPressedThisFrame))
                                  || (pad != null && pad.buttonWest.wasPressedThisFrame);
             // Diálogos, pausa e transições desligam a entrada (GameInput.Enabled).
-            if (!GameInput.Enabled) { moveX = 0f; down = jumpPressed = attackPressed = false; }
+            if (!GameInput.Enabled) { moveX = 0f; down = jumpPressed = jumpHeldNow = attackPressed = false; }
+
+            // Correr: segundo toque na mesma direção logo depois do primeiro (ou Shift segurado); para ao soltar ou virar.
+            int dir = moveX > 0f ? 1 : moveX < 0f ? -1 : 0;
+            bool shift = GameInput.Enabled && kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+            if (dir == 0) tapRun = false;
+            else if (dir != lastTapDir || !wasMoving)
+            {
+                tapRun = dir == lastTapDir && Time.time - lastTapTime <= doubleTapTime;
+                lastTapDir = dir;
+                lastTapTime = Time.time;
+            }
+            wasMoving = dir != 0;
+            running = dir != 0 && (tapRun || shift);
 
             // Cast curto para baixo: não depende do contato da física, que some por um frame quando o colisor muda de tamanho.
             grounded = rb.linearVelocity.y <= 0.01f && rb.Cast(Vector2.down, groundFilter, groundHits, 0.05f) > 0;
@@ -112,7 +145,13 @@ namespace Iracema
             {
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpSpeed);
                 grounded = false;
+                jumpHeld = 0f;
             }
+            // Pulo variável: segurando, subida com gravidade menor por um instante.
+            bool boosting = jumpHeldNow && !grounded && rb.linearVelocity.y > 0f && jumpHeld < jumpHoldTime;
+            if (boosting) jumpHeld += Time.deltaTime;
+            else jumpHeld = jumpHoldTime;
+            rb.gravityScale = baseGravity * (boosting ? jumpHoldGravity : 1f);
 
             if (moveX != 0f && !attacking) sr.flipX = moveX < 0f;
             Animate();
@@ -123,7 +162,7 @@ namespace Iracema
             if (Locked) return;
             // Ataque no chão e agachada travam o passo; no ar mantém o controle horizontal.
             bool locked = crouching || (attacking && grounded);
-            rb.linearVelocity = new Vector2(locked ? 0f : moveX * walkSpeed, rb.linearVelocity.y);
+            rb.linearVelocity = new Vector2(locked ? 0f : moveX * (running ? runSpeed : walkSpeed), rb.linearVelocity.y);
         }
 
         void Animate()
@@ -138,8 +177,10 @@ namespace Iracema
                 current = Jump;
                 return;
             }
-            anim.speed = 1f;
-            Play(crouching ? Crouch : moveX != 0f ? Walk : Idle);
+            bool hasRun = anim.HasState(0, Run);
+            Play(crouching ? Crouch : moveX == 0f ? Idle : running && hasRun ? Run : Walk);
+            // sem o estado de corrida no Animator, acelera o andar como reserva
+            if (current == Walk && running && !hasRun) anim.speed = runSpeed / walkSpeed;
         }
 
         void Play(int state, bool restart = false)

@@ -6,6 +6,8 @@ namespace Iracema
     /// Cobra da mata (inimigo natural). Estados:
     /// Patrulha (vai e volta) → Alerta (vê a Iracema, ergue o corpo) → Ataque (bote rápido para a frente
     /// ou, se for cuspideira, cospe veneno em arco) → Recuperando → Patrulha.
+    /// Quadros (<see cref="EnemyBase.frames"/>): 0-3 parada balançando, 4 recolhida para o bote,
+    /// 5 boca aberta, 6 bote esticado, 7 voltando.
     /// </summary>
     public class Cobra : EnemyBase
     {
@@ -86,13 +88,34 @@ namespace Iracema
                     break;
             }
 
-            // vaivém do corpo (ergue mais no alerta)
-            if (body != null)
+            if (HasFrames) Animate();
+            else if (body != null) // sem quadros: vaivém do corpo (ergue mais no alerta)
             {
                 bobPhase += Time.deltaTime * (State == EnemyState.Alerta ? 14f : 5f);
                 float stretch = State == EnemyState.Alerta ? 1.08f : State == EnemyState.Ataque ? 0.92f : 1f;
                 body.transform.localScale = new Vector3(baseScale.x * (2f - stretch),
                     baseScale.y * (stretch + Mathf.Sin(bobPhase) * 0.03f), 1f);
+            }
+        }
+
+        void Animate()
+        {
+            int idle = (int)((Time.time + bobPhase) * 6f) % 4;
+            switch (State)
+            {
+                case EnemyState.Alerta:
+                case EnemyState.Dano:
+                    ShowFrame(4);
+                    break;
+                case EnemyState.Ataque:
+                    ShowFrame(spitter || StateTime < strikeTime * 0.4f ? 5 : 6);
+                    break;
+                case EnemyState.Recuperando:
+                    ShowFrame(spitter ? (StateTime < 0.35f ? 5 : idle) : (StateTime < 0.2f ? 7 : idle));
+                    break;
+                default:
+                    ShowFrame(idle);
+                    break;
             }
         }
 

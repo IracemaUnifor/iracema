@@ -21,8 +21,9 @@ Jogo de ação e plataforma 2D no estilo *Classicvania*, desenvolvido para a dis
 | Tela de título, menu principal e opções | ✅ Concluído |
 | Introdução no acervo da UNIFOR (quadros 1–6) | ✅ Narração pronta; falta a arte dos quadros |
 | Movimentação da Iracema (andar, pular, agachar, lança) | ✅ Concluído |
-| Fase 1 — A Mata (quadros 7–16 + Onça da Mata) | ✅ Jogável; diálogos da Onça provisórios |
-| Fases 2 a 5 e conclusão | ⏳ A fazer |
+| Fase 1 — A Mata (começo, meio e fim + Onça da Mata) | ✅ Jogável; diálogos da Onça provisórios |
+| Fase 2 — O Rio | ⏳ Cartela provisória (o fim da Fase 1 já leva até ela) |
+| Fases 3 a 5 e conclusão | ⏳ A fazer |
 
 ## Como abrir o projeto
 
@@ -61,40 +62,38 @@ O mouse também funciona nos menus.
 | Ação | Teclado | Controle |
 | --- | --- | --- |
 | Andar | ← → / A D | Analógico / direcional |
-| Pular | Espaço / Z | A |
+| Correr | Toque duplo na direção (ou Shift) e segure | Toque duplo no direcional |
+| Pular (segure para ir mais alto) | Espaço / Z | A |
 | Agachar | ↓ / S | ↓ |
-| Lança | J / C | X |
-| Subarma (arco; gasta Seiva) | K / L | Y |
+| Lança | J / W / C | X |
+| Subarma equipada (gasta Seiva) | K / L | Y |
+| Trocar de subarma | Tab (próxima) / 1, 2, 3 (direto) | RB / LB |
 | Pausa | Esc / P / Enter | Start |
 | Na pausa: sair para o menu | Q / Backspace | Select |
 | Avançar diálogo | Enter / Espaço / Z | A |
 
 ## Fase 1 — A Mata
 
-Percurso linear seguindo o storyboard:
+Percurso de ~150 m em três partes. Cada parte ensina e cobra uma mecânica:
 
-| Quadro | Trecho |
-| --- | --- |
-| 7 | Entrada da mata (dicas de controle) |
-| 8 | Movimentação: buraco e degrau |
-| 9–10 | Primeiras cobras; golpe de lança |
-| 11 | Área vertical com plataformas (caju e conchas no alto) |
-| 12 | Fogueiras e planta sagrada que liberam Seiva |
-| 13 | Arco e flecha |
-| 14 | Cobra cuspideira no alto: use o arco |
-| 15 | Espinhos, plataformas e várias cobras |
-| — | Arena da **Onça da Mata**: diálogo, luta e fúria abaixo de 50% da vida |
-| 16 | Saída da mata, visão do rio → fim da fase |
+| Parte | Trecho (m) | O que tem |
+| --- | --- | --- |
+| Começo | 0–49 | Andar, pular o buraco, golpe de lança em duas cobras, **paredão que só sobe segurando o pulo**, fogueiras de Seiva e o arco |
+| Meio | 49–104 | Cobra cuspideira no alto (arco), **buraco largo de 3 m (segure o pulo ou corra)**, espinhos com plataformas, faca de pedra, subida com cobra e conchas no alto |
+| Fim | 104–153 | Caju e Seiva para se preparar, tocha no baú, arena da **Onça da Mata** (diálogo, luta, fúria abaixo de 50%) e saída para a **Fase 2** |
+
+Quatro checkpoints (tochas): 24, 50, 71 e 106 m. Medidas usadas no desenho: pulo normal ~2 m de altura e ~2,6 m de distância; segurando, ~2,7 m de altura; correndo, ~4,5 m de distância.
 
 Recursos pedidos no GDD e onde estão:
 
 - **Máquina de estados** dos inimigos: `Scripts/Gameplay/Enemies` (Parado → Patrulha → Alerta → Ataque → Recuperando).
 - **Grafo + A\*** para a onça perseguir a jogadora entre plataformas: `LevelGraph.cs` (nós e arestas aparecem como *gizmos* na cena).
-- **Pilha de subarmas** (a última coletada fica equipada): `RunState.cs`.
+- **Pilha de subarmas** (a última coletada fica equipada): `RunState.cs`. O inventário troca de arma levando a escolhida para o topo da pilha (`RunState.Select` / `Cycle`); o HUD mostra os três espaços embaixo da arma equipada.
+- **Subarmas**: arco (1 Seiva, flecha reta, dano 2), faca (2 Seiva, arremesso curto girando, dano 3) e tocha (2 Seiva, arco parabólico que vira fogo no chão por 2,6 s e queima quem estiver nele). Código em `IracemaCombat.Launch` e `Fogo.cs`.
 - **Física e matemática**: flecha em linha reta, veneno e bote da onça em arco parabólico (`Ballistics` em `Combat.cs`), colisões por camadas (`Layers.cs`).
 
 Checkpoints (tochas) salvam Seiva, conchas e subarmas. Ao cair num buraco a Iracema perde 2 de vida e volta ao checkpoint.
-Ao morrer, volta com a vida cheia.
+A tela pisca vermelha ao levar dano e os corações piscam com 3 de vida ou menos. Ao morrer aparece a tela **IRACEMA CAIU**: Enter volta à última tocha com a vida cheia, Esc vai ao menu.
 
 > As falas da Onça (`Fase1Builder.cs` → `BuildArena`) são provisórias, escritas a partir do resumo do GDD.
 > Troquem pelas do **Documento de Narrativas** no componente *BossArena* da cena.

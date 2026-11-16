@@ -8,6 +8,7 @@ namespace Iracema
     /// Alerta (rugido) → Patrulha (persegue a Iracema pelo grafo da arena com A*, pulando entre
     /// plataformas) → Ataque (bote em arco parabólico) → Recuperando → Patrulha...
     /// Abaixo da metade da vida entra em fúria: mais rápida, descansa menos e dá botes seguidos.
+    /// Quadros (<see cref="EnemyBase.frames"/>): 0-3 correndo, 4 parada, 5 rugido, 6 agachada, 7 saltando.
     /// </summary>
     public class Onca : EnemyBase
     {
@@ -200,6 +201,33 @@ namespace Iracema
         void Animate(bool grounded)
         {
             if (body == null) return;
+            if (HasFrames) ShowFrame(FrameFor(grounded));
+            else Squash(grounded);
+            if (Enraged && State != EnemyState.Morto && body.color == Color.white)
+                body.color = new Color(1f, 0.8f, 0.75f);
+        }
+
+        int FrameFor(bool grounded)
+        {
+            switch (State)
+            {
+                case EnemyState.Parado: return 4;
+                case EnemyState.Alerta: return 5;
+                case EnemyState.Ataque: return grounded && airTime < 0.05f ? 6 : 7;
+                case EnemyState.Recuperando:
+                case EnemyState.Dano: return 6;
+                case EnemyState.Patrulha:
+                    if (!grounded) return 7;
+                    if (Mathf.Abs(rb.linearVelocity.x) < 0.1f) return 4;
+                    bob += Time.deltaTime * 10f * (Enraged ? 1.4f : 1f);
+                    return (int)bob % 4;
+                default: return 4;
+            }
+        }
+
+        /// <summary>Sem quadros: estica e achata o desenho único conforme o estado.</summary>
+        void Squash(bool grounded)
+        {
             float sx = 1f, sy = 1f;
             switch (State)
             {
@@ -219,8 +247,6 @@ namespace Iracema
                     break;
             }
             body.transform.localScale = new Vector3(baseScale.x * sx, baseScale.y * sy, 1f);
-            if (Enraged && State != EnemyState.Morto && body.color == Color.white)
-                body.color = new Color(1f, 0.8f, 0.75f);
         }
 
         protected override void OnHurt()

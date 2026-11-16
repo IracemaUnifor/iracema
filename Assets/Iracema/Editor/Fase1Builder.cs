@@ -207,6 +207,13 @@ namespace Iracema.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        static Sprite[] Frames(string prefix, int count)
+        {
+            var list = new Sprite[count];
+            for (int i = 0; i < count; i++) list[i] = Sp($"{prefix}_{i:00}");
+            return list;
+        }
+
         static Sprite Sp(string rel)
         {
             var s = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{rel}.png");
@@ -246,6 +253,9 @@ namespace Iracema.EditorTools
             var combat = go.GetComponent<IracemaCombat>();
             if (combat == null) combat = go.AddComponent<IracemaCombat>();
             combat.arrowSprite = Sp("Gerados/flecha");
+            combat.knifeSprite = Sp("Gerados/faca");
+            combat.torchSprite = Sp("Gerados/tocha");
+            combat.fireFrames = Frames("Gerados/fogo", 2);
             return combat;
         }
 
@@ -267,13 +277,18 @@ namespace Iracema.EditorTools
             var follow = cam.GetComponent<CameraFollow>();
             if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow>();
             follow.target = target;
-            follow.bounds = new Rect(-6f, -3f, 220f, 17f);
+            follow.bounds = new Rect(-6f, -3f, LevelEnd + 6f, 17f);
             cam.transform.position = new Vector3(target.position.x, target.position.y + 1.6f, -10f);
         }
 
         // =====================================================================================
         // Fase (quadros 7 a 16). Pulo da Iracema: ~2 m de altura e ~2,6 m de distância.
 
+        /// <summary>Fim da fase em x (parede final). Usado pela câmera e pela zona de queda.</summary>
+        const float LevelEnd = 153f;
+
+        // Pulo andando: ~2 m de altura e ~2,6 m de distância. Segurando o pulo: ~2,9 m de altura.
+        // Correndo (toque duplo): ~4,5 m de distância. O percurso usa essas três medidas de propósito.
         static void BuildLevel(out Transform spawn)
         {
             Backgrounds();
@@ -281,123 +296,121 @@ namespace Iracema.EditorTools
             spawn = new GameObject("Inicio").transform;
             spawn.SetParent(level);
             spawn.position = new Vector3(2f, 0.1f, 0f);
-            Kill(-6f, 216f, -4.5f);
+            Kill(-6f, LevelEnd + 2f, -4.5f);
 
-            // Quadro 7 — Entrada da mata
-            Ground(-6f, 21f, 0f);
+            // ===================== COMEÇO — entrada da mata: andar, pular, lança, pulo alto
+            Ground(-6f, 14f, 0f);
             Decor("Elementos/signpost", 5f, 0f, -5, 1.2f);
-            Tree("tree_large_01", -2f, 0f); Tree("tree_large_03", 9f, 0f); Tree("tree_large_02", 16f, 0f);
+            Tree("tree_large_01", -2f, 0f); Tree("tree_large_03", 9f, 0f);
             Decor("Vegetacao/bush_01", 12f, 0f, -6, 1f);
-            Hint(-6f, 12f, "← → OU A D: ANDAR    ESPAÇO OU Z: PULAR    ↓ OU S: AGACHAR");
+            Hint(-6f, 9f, "← → OU A D: ANDAR    ESPAÇO OU Z: PULAR    ↓ OU S: AGACHAR");
+            Hint(9f, 14f, "PULE O BURACO!");
 
-            // Quadro 8 — Movimentação na floresta (buraco e degrau)
-            Ground(23f, 33f, 0f);
-            Ground(33f, 60f, 1.2f);
-            Decor("Elementos/fallen_log", 27f, 0f, -5, 1f);
-            Decor("Detalhes/mushrooms", 30f, 0f, 5, 1f);
-            Tree("tree_large_04", 26f, 0f);
-            Hint(17f, 22f, "PULE O BURACO!");
+            Ground(16.5f, 23f, 0f);
+            Ground(23f, 37f, 1.2f);
+            Decor("Elementos/fallen_log", 19.5f, 0f, -5, 1f);
+            Decor("Detalhes/mushrooms", 21.5f, 0f, 5, 1f);
+            CheckpointAt(24.5f, 1.2f);
+            Hint(24f, 28f, "J OU C: GOLPE DE LANÇA");
+            Cobra(30.5f, 1.2f, 1.5f);
+            Cobra(34.8f, 1.2f, 1.2f);
+            Tree("tree_large_04", 27f, 1.2f);
 
-            // Quadros 9 e 10 — Primeiro inimigo natural e ataque com a lança
-            CheckpointAt(35f, 1.2f);
-            Hint(35f, 41f, "J OU C: GOLPE DE LANÇA");
-            Cobra(43f, 1.2f, 1.8f);
-            Cobra(53f, 1.2f, 2.5f);
-            Tree("tree_large_01", 47f, 1.2f); Tree("tree_small_01", 57f, 1.2f);
-            Decor("Vegetacao/plants_row_01", 39f, 1.2f, 25, 1f);
-            Pick("Gerados/caju", 58f, 2f, PickupKind.Fruto, 2, 2f);
-
-            // Quadro 11 — Área vertical e saltos
-            Ground(60f, 80f, 0f);
-            Platform(64f, 67f, 1.6f);
-            Platform(68.5f, 71.5f, 3.2f);
-            Platform(73f, 77f, 4.6f);
-            Pick("Gerados/caju", 75f, 5.2f, PickupKind.Fruto, 3, 2f);
-            Pick("Gerados/concha", 74f, 5.2f, PickupKind.Concha, 50, 2f);
-            Ground(80f, 84f, 1.5f);
-            Ground(84f, 88f, 3f);
-            Ground(88f, 112f, 0f);
-            Tree("tree_large_03", 70f, 0f); Tree("tree_large_02", 86f, 3f);
-            Hint(60f, 66f, "SUBA PELAS PLATAFORMAS: HÁ ALGO LÁ EM CIMA");
-
-            // Quadro 12 — Coleta de Seiva
-            CheckpointAt(90f, 0f);
-            Hint(91f, 97f, "QUEBRE FOGUEIRAS E PLANTAS SAGRADAS COM A LANÇA PARA COLETAR SEIVA");
-            Breakable("Itens/campfire", 95f, 0f, 3, 1.3f);
-            Breakable("Itens/campfire", 99f, 0f, 3, 1.3f);
-            Breakable("Detalhes/flowers", 103f, 0f, 3, 1.3f);
-            Decor("Elementos/torch", 92f, 0f, -5, 1f);
-
-            // Quadro 13 — Descoberta do arco e flecha
-            Decor("Itens/treasure_chest", 109f, 0f, -4, 1.4f);
-            var bow = Pick("Gerados/arco", 109f, 1.3f, PickupKind.Subarma, 1, 2.5f);
+            // paredão: só sobe segurando o pulo
+            Ground(37f, 49f, 3.5f);
+            Hint(35.5f, 37.5f, "PAREDÃO! SEGURE O PULO PARA SUBIR MAIS ALTO", always: true);
+            Hint(38f, 42f, "QUEBRE FOGUEIRAS COM A LANÇA PARA COLETAR SEIVA");
+            Breakable("Itens/campfire", 40.5f, 3.5f, 3, 1.3f);
+            Breakable("Itens/campfire", 43.5f, 3.5f, 3, 1.3f);
+            Tree("tree_large_02", 45f, 3.5f);
+            Decor("Itens/treasure_chest", 47.3f, 3.5f, -4, 1.4f);
+            var bow = Pick("Gerados/arco", 47.3f, 4.8f, PickupKind.Subarma, 1, 2.5f);
             bow.subweapon = Subweapon.Arco;
             bow.message = "ARCO E FLECHA!  K OU L: ATIRAR (GASTA 1 SEIVA)";
 
-            // Quadro 14 — Uso do arco em inimigo distante
-            Ground(112f, 120f, 0f);
-            Ground(122f, 140f, 0f);
-            Platform(127f, 129.5f, 1.4f);
-            Ground(130f, 136f, 2.8f);
-            Cobra(134f, 2.8f, 0f, spitter: true);
-            Hint(113f, 121f, "A COBRA NO ALTO CUSPE VENENO: ACERTE-A DE LONGE COM O ARCO");
-            Tree("tree_large_04", 138f, 0f);
+            // ===================== MEIO — arco, corrida, espinhos, faca e subida
+            Ground(49f, 66.5f, 0f);
+            CheckpointAt(50.5f, 0f);
+            Hint(50f, 54f, "A COBRA NO ALTO CUSPE VENENO: ACERTE-A COM O ARCO (K)");
+            Platform(54.5f, 56.5f, 1.4f);
+            Ground(57f, 61f, 2.8f);
+            Cobra(59.5f, 2.8f, 0f, spitter: true);
+            Tree("tree_large_04", 63f, 0f);
 
-            // Quadro 15 — Combate combinado e obstáculos
-            CheckpointAt(141f, 0f);
-            Ground(140f, 170f, 0f);
-            Thorns(144f, 147f, 0f);
-            Platform(143.5f, 147.5f, 1.6f);
-            Cobra(151f, 0f, 2f);
-            Thorns(155f, 159f, 0f);
-            Platform(154.5f, 159.5f, 1.7f);
-            Pick("Gerados/caju", 157f, 2.3f, PickupKind.Fruto, 2, 2f);
-            Cobra(161.5f, 0f, 1.5f);
-            Thorns(164f, 166f, 0f);
-            Cobra(168f, 0f, 1f);
-            Tree("tree_large_01", 149f, 0f); Tree("tree_large_03", 162f, 0f);
-            Hint(141f, 145f, "CUIDADO COM OS ESPINHOS!");
+            // buraco largo: só passa correndo
+            // 3 m: andando passa segurando o pulo; correndo passa com folga
+            Hint(61.5f, 66.5f, "BURACO LARGO! SEGURE O PULO OU CORRA (TOQUE DUPLO → OU SHIFT)", always: true);
+            Ground(69.5f, 92f, 0f);
+            CheckpointAt(71.5f, 0f);
+            Thorns(74f, 77f, 0f);
+            Platform(73.5f, 77.5f, 1.6f);
+            var knife = Pick("Gerados/faca", 75.5f, 2.5f, PickupKind.Subarma, 1, 2.5f);
+            knife.subweapon = Subweapon.Faca;
+            knife.message = "FACA DE PEDRA! CURTA E FORTE (2 SEIVA).  TAB OU 1 2 3: TROCAR DE ARMA";
+            Cobra(80f, 0f, 1.8f);
+            Thorns(83f, 86f, 0f);
+            Platform(82.5f, 86.5f, 1.7f);
+            Pick("Gerados/caju", 84.5f, 2.4f, PickupKind.Fruto, 2, 2f);
+            Cobra(89f, 0f, 1.5f);
+            Tree("tree_large_01", 79f, 0f); Tree("tree_large_03", 90f, 0f);
+            Decor("Vegetacao/plants_row_01", 81f, 0f, 25, 1f);
 
-            // Arena — Onça da Mata (vilã: conta quem é Iracema e o encontro com Martim)
-            CheckpointAt(171f, 0f);
-            Ground(170f, 196f, 0f);
-            BuildArena();
+            // subida: degraus, cobra no alto e conchas que pedem o pulo alto
+            Ground(92f, 96f, 1.5f);
+            Ground(96f, 104f, 3f);
+            Cobra(100.5f, 3f, 1.5f);
+            Platform(98f, 101f, 5.2f);
+            Pick("Gerados/concha", 99.5f, 5.9f, PickupKind.Concha, 50, 2f);
+            Breakable("Detalhes/flowers", 103f, 3f, 3, 1.3f);
 
-            // Quadro 16 — Saída da mata, visão do rio
-            Ground(196f, 212f, 0f);
-            Wall(212f, 214f, 0f, 10f);
-            Decor("Detalhes/waterfall", 210f, 0f, -8, 2f);
-            Decor("Detalhes/water_edge", 206f, 0f, -6, 2f);
-            Tree("tree_large_02", 199f, 0f);
-            var exit = Zone<LevelExit>("Saida", 204f, 0f, 2f, 6f);
+            // ===================== FIM — preparo e chefe: a Onça da Mata
+            Ground(104f, 135f, 0f);
+            CheckpointAt(106f, 0f);
+            Pick("Gerados/caju", 104.8f, 1f, PickupKind.Fruto, 3, 2f);
+            Breakable("Detalhes/flowers", 107.5f, 0f, 4, 1.3f);
+            Decor("Itens/treasure_chest", 110f, 0f, -4, 1.4f);
+            var torch = Pick("Gerados/tocha", 110f, 1.3f, PickupKind.Subarma, 1, 2.5f);
+            torch.subweapon = Subweapon.Tocha;
+            torch.message = "TOCHA! CAI EM ARCO E O FOGO QUEIMA NO CHÃO (2 SEIVA).  TAB OU 1 2 3: TROCAR";
+            BuildArena(112f - 173f); // arena de x = 112 a 134
+
+            // saída da mata, visão do rio -> Fase 2
+            Ground(135f, LevelEnd - 2f, 0f);
+            Wall(LevelEnd - 2f, LevelEnd, 0f, 10f);
+            Decor("Detalhes/waterfall", 149f, 0f, -8, 2f);
+            Decor("Detalhes/water_edge", 145f, 0f, -6, 2f);
+            Tree("tree_large_02", 138f, 0f);
+            var exit = Zone<LevelExit>("Saida", 143f, 0f, 2f, 6f);
             exit.nextScene = SceneNames.Fase2;
         }
 
-        static void BuildArena()
+        /// <summary>Arena da Onça. <paramref name="o"/> desloca tudo em x (a arena foi desenhada a partir de x = 173).</summary>
+        static void BuildArena(float o)
         {
+            float X(float x) => x + o;
             var root = new GameObject("Arena da Onca").transform;
             root.SetParent(level);
 
-            var gateA = Wall(173f, 174f, 0f, 9f);
-            var gateB = Wall(194f, 195f, 0f, 9f);
+            var gateA = Wall(X(173f), X(174f), 0f, 9f);
+            var gateB = Wall(X(194f), X(195f), 0f, 9f);
             gateA.name = "Portao Oeste";
             gateB.name = "Portao Leste";
 
-            Platform(176.5f, 180f, 1.6f);
-            Platform(182.5f, 187.5f, 3.2f);
-            Platform(190f, 193.5f, 1.6f);
-            Tree("tree_large_04", 184.5f, 0f);
+            Platform(X(176.5f), X(180f), 1.6f);
+            Platform(X(182.5f), X(187.5f), 3.2f);
+            Platform(X(190f), X(193.5f), 1.6f);
+            Tree("tree_large_04", X(184.5f), 0f);
 
             // Grafo de navegação usado pela onça (A*): nós no chão e nas plataformas.
             var graph = new GameObject("Grafo da Arena").AddComponent<LevelGraph>();
             graph.transform.SetParent(root);
-            int g0 = graph.AddNode(new Vector2(175f, 0f)), g1 = graph.AddNode(new Vector2(178f, 0f)),
-                g2 = graph.AddNode(new Vector2(181f, 0f)), g3 = graph.AddNode(new Vector2(184.5f, 0f)),
-                g4 = graph.AddNode(new Vector2(188f, 0f)), g5 = graph.AddNode(new Vector2(191.5f, 0f)),
-                g6 = graph.AddNode(new Vector2(193.3f, 0f));
-            int l0 = graph.AddNode(new Vector2(177.2f, 1.6f)), l1 = graph.AddNode(new Vector2(179.3f, 1.6f));
-            int c0 = graph.AddNode(new Vector2(183.3f, 3.2f)), c1 = graph.AddNode(new Vector2(186.7f, 3.2f));
-            int r0 = graph.AddNode(new Vector2(190.7f, 1.6f)), r1 = graph.AddNode(new Vector2(192.8f, 1.6f));
+            int g0 = graph.AddNode(new Vector2(X(175f), 0f)), g1 = graph.AddNode(new Vector2(X(178f), 0f)),
+                g2 = graph.AddNode(new Vector2(X(181f), 0f)), g3 = graph.AddNode(new Vector2(X(184.5f), 0f)),
+                g4 = graph.AddNode(new Vector2(X(188f), 0f)), g5 = graph.AddNode(new Vector2(X(191.5f), 0f)),
+                g6 = graph.AddNode(new Vector2(X(193.3f), 0f));
+            int l0 = graph.AddNode(new Vector2(X(177.2f), 1.6f)), l1 = graph.AddNode(new Vector2(X(179.3f), 1.6f));
+            int c0 = graph.AddNode(new Vector2(X(183.3f), 3.2f)), c1 = graph.AddNode(new Vector2(X(186.7f), 3.2f));
+            int r0 = graph.AddNode(new Vector2(X(190.7f), 1.6f)), r1 = graph.AddNode(new Vector2(X(192.8f), 1.6f));
             graph.Link(g0, g1, false); graph.Link(g1, g2, false); graph.Link(g2, g3, false);
             graph.Link(g3, g4, false); graph.Link(g4, g5, false); graph.Link(g5, g6, false);
             graph.Link(l0, l1, false); graph.Link(c0, c1, false); graph.Link(r0, r1, false);
@@ -406,8 +419,9 @@ namespace Iracema.EditorTools
             graph.Link(g4, r0, true); graph.Link(g5, r1, true);
 
             // Onça
-            var onca = Enemy<Onca>("Onca da Mata", 189f, 0f, "Inimigos/onca", 1.3f,
+            var onca = Enemy<Onca>("Onca da Mata", X(189f), 0f, "Inimigos/onca_04", 1.3f,
                                    new Vector2(2f, 1.15f), 2, new Vector2(1.8f, 0.9f), root);
+            onca.frames = Frames("Inimigos/onca", 8);
             onca.graph = graph;
             onca.maxHealth = 16;
             onca.hitPush = 0.6f;
@@ -415,11 +429,11 @@ namespace Iracema.EditorTools
             onca.conchasDrop = 100;
             onca.GetComponent<Rigidbody2D>().gravityScale = 3f;
 
-            var arena = Zone<BossArena>("Gatilho da Arena", 184f, 0f, 14f, 8f);
+            var arena = Zone<BossArena>("Gatilho da Arena", X(184f), 0f, 14f, 8f);
             arena.transform.SetParent(root);
             arena.boss = onca;
             arena.gates = new[] { gateA, gateB };
-            arena.cameraBounds = new Rect(173f, -3f, 22f, 14f);
+            arena.cameraBounds = new Rect(X(173f), -3f, 22f, 14f);
             arena.before = new[]
             {
                 new DialogueLine("Onça da Mata", "Filha de Araquém, guardiã do segredo da jurema... por que deixas a sombra da tua mata?"),
@@ -535,10 +549,12 @@ namespace Iracema.EditorTools
             return go.AddComponent<T>();
         }
 
-        static void Hint(float x0, float x1, string text)
+        /// <param name="always">Falso = só na primeira passagem. Verdadeiro para desafios: volta a aparecer depois de cair.</param>
+        static void Hint(float x0, float x1, string text, bool always = false)
         {
             var z = Zone<HintZone>("Dica", (x0 + x1) / 2f, -1f, x1 - x0, 12f);
             z.text = text;
+            z.once = !always;
         }
 
         static void CheckpointAt(float x, float ground)
@@ -618,8 +634,9 @@ namespace Iracema.EditorTools
 
         static void Cobra(float x, float y, float range, bool spitter = false)
         {
-            var c = Enemy<Cobra>(spitter ? "Cobra Cuspideira" : "Cobra", x, y, "Inimigos/cobra", 0.75f,
+            var c = Enemy<Cobra>(spitter ? "Cobra Cuspideira" : "Cobra", x, y, "Inimigos/cobra_00", 0.75f,
                                  new Vector2(0.8f, 1.1f), 1, new Vector2(0.7f, 0.9f));
+            c.frames = Frames("Inimigos/cobra", 8);
             c.maxHealth = 2;
             c.patrolRange = range;
             c.spitter = spitter;
@@ -633,19 +650,22 @@ namespace Iracema.EditorTools
         {
             var root = new GameObject("Fundo (parallax)").transform;
             root.SetParent(level);
-            void Layer(string sprite, float factor, int order, Color tint)
+            // Camadas emendáveis na horizontal (a borda direita de cada imagem continua na esquerda).
+            // Só o céu é opaco; as matas têm o alto transparente, então as de trás aparecem.
+            // A altura do Tiled é a da própria imagem, para não repetir na vertical.
+            void Layer(string name, string sprite, float factor, int order, Color tint, float scale, float y)
             {
-                var sr = Tiled(sprite, Sp("Fundos/" + sprite), new Vector2(100f, 3.2f), new Vector2(300f, 10.6f),
-                               order, root, 4.6f);
+                var sp = Sp("Fundos/" + sprite);
+                var sr = Tiled(name, sp, new Vector2(100f, y), new Vector2(300f, sp.bounds.size.y * scale),
+                               order, root, scale);
                 sr.color = tint;
                 var p = sr.gameObject.AddComponent<Parallax>();
                 p.factorX = factor;
                 p.factorY = 0.9f;
             }
-            Layer("sky_light", 0.95f, -100, Color.white);
-            Layer("background_far", 0.85f, -90, new Color(0.75f, 0.82f, 0.8f));
-            Layer("background_mid", 0.7f, -80, new Color(0.85f, 0.9f, 0.85f));
-            Layer("background_near", 0.5f, -70, new Color(0.9f, 0.95f, 0.9f));
+            Layer("Ceu", "ceu", 0.95f, -100, Color.white, 4.6f, 3.6f);
+            Layer("Mata longe", "mata_longe", 0.82f, -90, new Color(0.55f, 0.68f, 0.72f), 3.4f, 2.4f);
+            Layer("Mata perto", "mata_perto", 0.62f, -80, new Color(0.82f, 0.9f, 0.84f), 4.6f, 2.9f);
         }
 
         // =====================================================================================
@@ -669,48 +689,84 @@ namespace Iracema.EditorTools
             var hud = canvasGo.AddComponent<Hud>();
             var panel = AssetDatabase.LoadAssetAtPath<Sprite>(PanelPath);
 
-            // ---- barra superior
+            var white = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/Gerados/branco.png");
+
+            // ---- flash de dano (atrás de todo o resto do HUD)
+            hud.damageFlash = Img("FlashDano", stage, white);
+            Place(hud.damageFlash.rectTransform, 0, 0, 2400, 1400);
+            hud.damageFlash.color = Color.clear;
+
+            // ---- barra superior (letras e ícones grandes para ler sem esforço)
             var bar = Img("Barra", stage, panel, true);
-            Place(bar.rectTransform, 0, 258, 1000, 46);
-            bar.color = new Color(1, 1, 1, 0.9f);
-            Txt("HP", stage, "HP", 18, TextAnchor.MiddleLeft, Gold, -480, 258, 60);
+            Place(bar.rectTransform, 0, 252, 1010, 58);
+            bar.color = new Color(1, 1, 1, 0.92f);
+            Txt("HP", stage, "VIDA", 20, TextAnchor.MiddleLeft, Gold, -458, 252, 80);
             hud.heartFull = Sp("Gerados/coracao");
             hud.heartEmpty = Sp("Gerados/coracao_vazio");
             hud.hearts = new Image[RunState.MaxHealth];
             for (int i = 0; i < hud.hearts.Length; i++)
             {
                 hud.hearts[i] = Img($"Coracao{i + 1}", stage, hud.heartFull);
-                Place(hud.hearts[i].rectTransform, -432 + i * 24, 258, 20, 18);
+                Place(hud.hearts[i].rectTransform, -405 + i * 27, 252, 25, 22);
             }
-            Txt("SeivaRotulo", stage, "SEIVA", 18, TextAnchor.MiddleLeft, new Color32(120, 220, 130, 255), -150, 258, 80);
             var seivaIcon = Img("SeivaIcone", stage, Sp("Gerados/seiva"));
-            Place(seivaIcon.rectTransform, -78, 258, 14, 19);
-            hud.seivaText = Txt("Seiva", stage, "00", 20, TextAnchor.MiddleLeft, Cream, -40, 258, 60);
+            Place(seivaIcon.rectTransform, -125, 252, 18, 24);
+            hud.seivaText = Txt("Seiva", stage, "00", 24, TextAnchor.MiddleLeft, new Color32(140, 235, 150, 255), -70, 252, 70);
 
             var frame = Img("Moldura", stage, panel, true);
-            Place(frame.rectTransform, 60, 258, 46, 40);
+            Place(frame.rectTransform, -8, 252, 50, 48);
             hud.subweaponIcon = Img("Subarma", stage, null);
-            Place(hud.subweaponIcon.rectTransform, 60, 258, 30, 30);
-            hud.subweaponSprites = new[] { null, Sp("Gerados/arco"), null, null, null };
-            hud.subweaponCost = Txt("Custo", stage, "—", 12, TextAnchor.MiddleLeft, Cream, 112, 258, 50);
+            Place(hud.subweaponIcon.rectTransform, -8, 252, 36, 36);
+            hud.subweaponSprites = new[] { null, Sp("Gerados/arco"), Sp("Gerados/faca"), Sp("Gerados/tocha"), null };
+            hud.subweaponName = Txt("NomeSubarma", stage, "", 18, TextAnchor.MiddleLeft, Gold, 82, 262, 120);
+            hud.subweaponCost = Txt("Custo", stage, "—", 16, TextAnchor.MiddleLeft, Cream, 82, 240, 120);
 
-            Txt("ConchasRotulo", stage, "CONCHAS", 18, TextAnchor.MiddleLeft, Gold, 250, 258, 120);
+            Txt("ConchasRotulo", stage, "CONCHAS", 18, TextAnchor.MiddleLeft, Gold, 245, 252, 100);
             var shell = Img("ConchaIcone", stage, Sp("Gerados/concha"));
-            Place(shell.rectTransform, 352, 258, 22, 20);
-            hud.conchasText = Txt("Conchas", stage, "00000", 20, TextAnchor.MiddleLeft, Cream, 410, 258, 100);
+            Place(shell.rectTransform, 318, 252, 26, 24);
+            hud.conchasText = Txt("Conchas", stage, "00000", 24, TextAnchor.MiddleLeft, Cream, 397, 252, 120);
+
+            // ---- inventário: painel próprio com as três armas (teclas 1, 2, 3; Tab troca)
+            var inv = Img("Inventario", stage, panel, true);
+            Place(inv.rectTransform, -398, 168, 214, 122);
+            inv.color = new Color(1, 1, 1, 0.92f);
+            Txt("InventarioTitulo", inv.transform, "ARMAS · TAB / 1 2 3", 16, TextAnchor.MiddleCenter, Gold, 0, 44, 210);
+            hud.slotFrames = new Image[3];
+            hud.slotIcons = new Image[3];
+            hud.slotNames = new Text[3];
+            string[] names = { "ARCO", "FACA", "TOCHA" };
+            for (int i = 0; i < 3; i++)
+            {
+                float sx = -65 + i * 65;
+                hud.slotFrames[i] = Img($"Espaco{i + 1}", inv.transform, panel, true);
+                Place(hud.slotFrames[i].rectTransform, sx, 6, 54, 54);
+                hud.slotIcons[i] = Img($"EspacoIcone{i + 1}", inv.transform, null);
+                Place(hud.slotIcons[i].rectTransform, sx, 6, 36, 36);
+                Txt($"EspacoTecla{i + 1}", inv.transform, (i + 1).ToString(), 16, TextAnchor.MiddleCenter, Cream, sx - 18, 24, 18);
+                hud.slotNames[i] = Txt($"EspacoNome{i + 1}", inv.transform, names[i], 16, TextAnchor.MiddleCenter, Cream, sx, -40, 64);
+            }
+
+            // ---- tela de morte
+            var death = Img("Morte", stage, white);
+            Place(death.rectTransform, 0, 0, 2400, 1400);
+            death.color = new Color(0.12f, 0f, 0f, 0.78f);
+            hud.deathGroup = death.gameObject.AddComponent<CanvasGroup>();
+            Txt("Titulo", death.transform, "IRACEMA CAIU", 52, TextAnchor.MiddleCenter, new Color32(235, 90, 70, 255), 0, 40, 700);
+            Txt("Ajuda", death.transform, "ENTER: TENTAR DE NOVO NA ÚLTIMA TOCHA ACESA        ESC: MENU",
+                20, TextAnchor.MiddleCenter, Cream, 0, -30, 900);
 
             // ---- dica
             var hint = Img("Dica", stage, panel, true);
-            Place(hint.rectTransform, 0, -150, 820, 44);
+            Place(hint.rectTransform, 0, -150, 900, 54);
             hud.hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
-            hud.hintText = Txt("Texto", hint.transform, "", 15, TextAnchor.MiddleCenter, Cream, 0, 0, 800);
+            hud.hintText = Txt("Texto", hint.transform, "", 19, TextAnchor.MiddleCenter, Cream, 0, 0, 880);
 
             // ---- cartela de título
             var title = Img("Cartela", stage, panel, true);
-            Place(title.rectTransform, 0, 60, 720, 140);
+            Place(title.rectTransform, 0, 20, 720, 140); // abaixo do painel de armas
             hud.titleGroup = title.gameObject.AddComponent<CanvasGroup>();
             hud.titleText = Txt("Titulo", title.transform, "", 34, TextAnchor.MiddleCenter, Gold, 0, 22, 700);
-            hud.subtitleText = Txt("Subtitulo", title.transform, "", 16, TextAnchor.MiddleCenter, Cream, 0, -28, 680);
+            hud.subtitleText = Txt("Subtitulo", title.transform, "", 19, TextAnchor.MiddleCenter, Cream, 0, -28, 680);
             hud.subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
             hud.subtitleText.rectTransform.sizeDelta = new Vector2(660, 50);
 
@@ -718,7 +774,7 @@ namespace Iracema.EditorTools
             var boss = UI("Vila", stage);
             Place(boss, 0, -240, 520, 50);
             hud.bossGroup = boss.gameObject.AddComponent<CanvasGroup>();
-            hud.bossName = Txt("Nome", boss, "", 16, TextAnchor.MiddleCenter, new Color32(230, 120, 90, 255), 0, 12, 500);
+            hud.bossName = Txt("Nome", boss, "", 20, TextAnchor.MiddleCenter, new Color32(235, 120, 90, 255), 0, 14, 500);
             var back = Img("Fundo", boss, AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/Gerados/branco.png"));
             back.color = new Color(0, 0, 0, 0.7f);
             Place(back.rectTransform, 0, -10, 504, 16);
@@ -733,13 +789,13 @@ namespace Iracema.EditorTools
             Place(dlg.rectTransform, 0, -195, 900, 150);
             dialogue = dlg.gameObject.AddComponent<DialogueBox>();
             dialogue.group = dlg.gameObject.AddComponent<CanvasGroup>();
-            dialogue.speakerText = Txt("Quem", dlg.transform, "", 18, TextAnchor.UpperLeft, Gold, 0, 48, 840);
-            dialogue.bodyText = Txt("Fala", dlg.transform, "", 18, TextAnchor.UpperLeft, Cream, 0, -14, 840);
+            dialogue.speakerText = Txt("Quem", dlg.transform, "", 20, TextAnchor.UpperLeft, Gold, 0, 48, 840);
+            dialogue.bodyText = Txt("Fala", dlg.transform, "", 20, TextAnchor.UpperLeft, Cream, 0, -14, 840);
             dialogue.bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             dialogue.bodyText.rectTransform.sizeDelta = new Vector2(840, 90);
             dialogue.bodyText.lineSpacing = 1.2f;
             dialogue.bodyText.supportRichText = true;
-            dialogue.promptText = Txt("Avancar", dlg.transform, "ENTER ▶", 12, TextAnchor.LowerRight, Cream, 0, -56, 840);
+            dialogue.promptText = Txt("Avancar", dlg.transform, "ENTER ▶", 16, TextAnchor.LowerRight, Cream, 0, -56, 840);
 
             // ---- pausa
             var pauseImg = Img("Pausa", stage, AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/Gerados/branco.png"));
@@ -749,10 +805,14 @@ namespace Iracema.EditorTools
             pause.group = pauseImg.gameObject.AddComponent<CanvasGroup>();
             Txt("Titulo", pauseImg.transform, "PAUSA", 40, TextAnchor.MiddleCenter, Gold, 0, 40, 400);
             Txt("Ajuda", pauseImg.transform, "ENTER / ESC: CONTINUAR      Q / BACKSPACE: SAIR PARA O MENU",
-                16, TextAnchor.MiddleCenter, Cream, 0, -20, 800);
+                19, TextAnchor.MiddleCenter, Cream, 0, -20, 900);
             Txt("Controles", pauseImg.transform,
-                "ANDAR: ← → / A D     PULAR: ESPAÇO / Z     AGACHAR: ↓ / S     LANÇA: J / C     SUBARMA: K / L",
-                13, TextAnchor.MiddleCenter, new Color(Cream.r, Cream.g, Cream.b, 0.7f), 0, -60, 1000);
+                "ANDAR: ← → / A D (TOQUE DUPLO: CORRER)    PULAR: ESPAÇO / Z (SEGURE: MAIS ALTO)    AGACHAR: ↓ / S",
+                16, TextAnchor.MiddleCenter, new Color(Cream.r, Cream.g, Cream.b, 0.85f), 0, -62, 1000);
+            Txt("Controles2", pauseImg.transform,
+                "LANÇA: J / C    SUBARMA: K / L    TROCAR ARMA: TAB / 1 2 3",
+                16, TextAnchor.MiddleCenter, new Color(Cream.r, Cream.g, Cream.b, 0.85f), 0, -90, 1000);
+            hud.deathGroup.transform.SetAsLastSibling(); // a tela de morte cobre dicas e diálogo
             return hud;
         }
 

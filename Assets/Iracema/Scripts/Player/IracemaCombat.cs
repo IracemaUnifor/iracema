@@ -40,6 +40,19 @@ namespace Iracema
         public float arrowHeight = 1.05f;
         public float crouchArrowHeight = 0.6f;
 
+        [Header("Subarma (faca): arremesso rápido e curto, dano alto")]
+        public Sprite knifeSprite;
+        public int knifeDamage = 3;
+        public float knifeSpeed = 16f;
+        public float knifeRange = 6f;
+
+        [Header("Subarma (tocha): arco parabólico, vira fogo no chão")]
+        public Sprite torchSprite;
+        public Sprite[] fireFrames;
+        public int torchDamage = 2;
+        public Vector2 torchThrow = new Vector2(6.5f, 7.5f);
+        public float throwDuration = 0.35f;
+
         [Header("Dano")]
         public float hurtDuration = 0.4f;
         public float invulnerableTime = 1.3f;
@@ -84,6 +97,7 @@ namespace Iracema
             if (IsDead || busy) return;
 
             SpearDamage();
+            SwitchSubweapon();
 
             if (GameInput.SubweaponPressed && !controller.Attacking) TryShoot();
         }
@@ -115,39 +129,84 @@ namespace Iracema
 
         // ---------------------------------------------------------------- Subarma
 
+        /// <summary>Inventário: Tab/RB próxima, LB anterior, 1-3 direto.</summary>
+        void SwitchSubweapon()
+        {
+            var slot = GameInput.SlotPressed;
+            bool changed = slot != Subweapon.Nenhuma ? RunState.Select(slot) : RunState.Cycle(GameInput.CycleSubweapon);
+            if (changed) AudioManager.Play(Sfx.Move);
+        }
+
         void TryShoot()
         {
             var w = RunState.Equipped;
-            if (w == Subweapon.Nenhuma) return;
+            // shortcut: o Amuleto ainda não tem efeito; implementar quando entrar numa fase
+            if (w == Subweapon.Nenhuma || w == Subweapon.Amuleto) return;
             if (!RunState.SpendSeiva(RunState.Cost(w)))
             {
                 Hud.ShowHint("SEM SEIVA! QUEBRE FOGUEIRAS E PLANTAS SAGRADAS.", 2f);
                 AudioManager.Play(Sfx.Back);
                 return;
             }
-            StartCoroutine(Shoot());
+            StartCoroutine(Shoot(w));
         }
 
-        IEnumerator Shoot()
+        IEnumerator Shoot(Subweapon w)
         {
             busy = true;
             bool crouched = controller.Crouching; // Lock() desfaz o agachamento
             Lock();
             if (controller.Grounded) rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
-            if (anim.HasState(0, BowState)) anim.Play(BowState, 0, 0f);
+            bool bow = w == Subweapon.Arco;
+            int state = bow ? BowState : AttackState; // faca e tocha: arremesso com o gesto da lança
+            if (anim.HasState(0, state)) anim.Play(state, 0, 0f);
+            float duration = bow ? shootDuration : throwDuration;
 
-            yield return new WaitForSeconds(shootDuration * 0.45f);
+            yield return new WaitForSeconds(duration * 0.45f);
             if (!IsDead)
             {
-                AudioManager.Play(Sfx.Arrow);
                 var pos = (Vector2)transform.position + new Vector2(Facing * 0.5f, crouched ? crouchArrowHeight : arrowHeight);
-                var p = Projectile.Spawn(arrowSprite, pos, new Vector2(Facing * arrowSpeed, 0f), true, arrowDamage,
-                                         0f, new Vector2(0.6f, 0.15f), 1.5f);
-                p.lifetime = 1.6f;
+                Launch(w, pos);
             }
-            yield return new WaitForSeconds(shootDuration * 0.55f);
+            yield return new WaitForSeconds(duration * 0.55f);
             if (!IsDead) Unlock();
             busy = false;
+        }
+
+        void Launch(Subweapon w, Vector2 pos)
+        {
+            switch (w)
+            {
+                case Subweapon.Arco:
+                {
+                    AudioManager.Play(Sfx.Arrow);
+                    var p = Projectile.Spawn(arrowSprite, pos, new Vector2(Facing * arrowSpeed, 0f), true, arrowDamage,
+                                             0f, new Vector2(0.6f, 0.15f), 1.5f);
+                    p.lifetime = 1.6f;
+                    break;
+                }
+                case Subweapon.Faca:
+                {
+                    AudioManager.Play(Sfx.Spear);
+                    var p = Projectile.Spawn(knifeSprite, pos, new Vector2(Facing * knifeSpeed, 0f), true, knifeDamage,
+                                             0f, new Vector2(0.45f, 0.45f), 1.6f);
+                    p.lifetime = knifeRange / knifeSpeed;
+                    p.spin = -Facing * 1080f;
+                    break;
+                }
+                case Subweapon.Tocha:
+                {
+                    AudioManager.Play(Sfx.Jump);
+                    // arco parabólico: sobe com vy e cai pela gravidade (y = vy·t − g·t²/2)
+                    var p = Projectile.Spawn(torchSprite, pos, new Vector2(Facing * torchThrow.x, torchThrow.y), true,
+                                             torchDamage, 1.6f, new Vector2(0.4f, 0.4f), 1.8f);
+                    p.lifetime = 3f;
+                    p.spin = -Facing * 540f;
+                    var frames = fireFrames;
+                    p.Impact = at => Fogo.Spawn(at, frames);
+                    break;
+                }
+            }
         }
 
         // ---------------------------------------------------------------- Dano
@@ -171,6 +230,7 @@ namespace Iracema
             RunState.Damage(amount);
             AudioManager.Play(Sfx.Hurt);
             CameraFollow.Shake(0.15f, 0.12f);
+            Hud.FlashDamage();
             StopAllCoroutines();
             busy = false;
 
@@ -202,6 +262,7 @@ namespace Iracema
             if (IsDead) return;
             RunState.Damage(damage);
             AudioManager.Play(Sfx.Hurt);
+            Hud.FlashDamage();
             StopAllCoroutines();
             if (RunState.Health <= 0) { Die(); return; }
             StartCoroutine(ReturnToCheckpoint(false));
@@ -223,11 +284,25 @@ namespace Iracema
             GameInput.Enabled = false;
             if (died)
             {
-                Hud.ShowHint("IRACEMA CAIU... MAS A LENDA CONTINUA.", deathDelay);
                 // a animação de morte é em loop: para no último quadro
                 yield return new WaitForSeconds(0.6f);
                 anim.speed = 0f;
-                yield return new WaitForSeconds(deathDelay - 0.6f);
+                yield return new WaitForSeconds(Mathf.Max(0f, deathDelay - 1.6f));
+                // Tela de morte: Enter tenta de novo na última tocha, Esc volta ao menu.
+                Hud.ShowDeath(true);
+                yield return new WaitForSeconds(0.4f); // evita pular a tela com a tecla que já estava apertada
+                while (true)
+                {
+                    if (MenuInput.Confirm) break;
+                    if (MenuInput.Back)
+                    {
+                        SceneFader.LoadScene(SceneNames.MainMenu, 1f);
+                        yield break;
+                    }
+                    yield return null;
+                }
+                AudioManager.Play(Sfx.Confirm);
+                Hud.ShowDeath(false);
             }
             else
             {
