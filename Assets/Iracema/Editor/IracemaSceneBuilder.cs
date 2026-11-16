@@ -64,6 +64,7 @@ namespace Iracema.EditorTools
             BuildIntro();
             // A Fase 1 jogável é montada por "Iracema > Gerar Fase 1 (Mata)"; aqui só cria a provisória se faltar.
             if (!File.Exists(ScenePath(SceneNames.Fase1))) BuildPhase1();
+            if (!File.Exists(ScenePath(SceneNames.Fase2))) BuildPhase2();
             AddScenesToBuild();
 
             EditorSceneManager.OpenScene(ScenePath(SceneNames.Title));
@@ -296,32 +297,45 @@ namespace Iracema.EditorTools
             return null;
         }
 
-        static void BuildPhase1()
+        static void BuildPhase1() => BuildPhasePlaceholder(SceneNames.Fase1, "FASE 1 — A MATA",
+            "Da aldeia, Iracema parte em busca de seu destino. A floresta é seu lar, " +
+            "mas também esconde perigos e segredos ancestrais.", 3f);
+
+        /// <summary>Menu "Iracema > Gerar Fase 2 (provisória)": cartela da Fase 2 até a fase jogável existir.</summary>
+        [UnityEditor.MenuItem("Iracema/Gerar Fase 2 (provisória)", priority = 2)]
+        public static void BuildPhase2()
+        {
+            font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+            BuildPhasePlaceholder(SceneNames.Fase2, "FASE 2 — O RIO",
+                "Além da mata, o rio corre em direção ao mar. Iracema segue o caminho das águas...", 9999f);
+            AddScenesToBuild();
+        }
+
+        static void BuildPhasePlaceholder(string sceneName, string titleText, string bodyText, float cardSeconds)
         {
             NewScene(out var stage);
 
             var box = NewImage("Cartela", stage, Sp("panel"), sliced: true);
             Place(box.rectTransform, 0, 0, 760, 300);
 
-            var title = NewText("Titulo", box.transform, "FASE 1 — A MATA", 34, TextAnchor.UpperCenter, Gold);
+            var title = NewText("Titulo", box.transform, titleText, 34, TextAnchor.UpperCenter, Gold);
             Stretch(title.rectTransform, 30, 36);
 
-            var body = NewText("Texto", box.transform,
-                "Da aldeia, Iracema parte em busca de seu destino. A floresta é seu lar, " +
-                "mas também esconde perigos e segredos ancestrais.",
-                18, TextAnchor.MiddleCenter, Cream);
+            var body = NewText("Texto", box.transform, bodyText, 18, TextAnchor.MiddleCenter, Cream);
             Stretch(body.rectTransform, 50, 40);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.lineSpacing = 1.2f;
 
             var note = NewText("Nota", box.transform, "PROTÓTIPO: A FASE JOGÁVEL ENTRA AQUI\nESC: VOLTAR AO MENU",
-                12, TextAnchor.LowerCenter, Cream);
+                16, TextAnchor.LowerCenter, Cream);
             note.color = new Color(Cream.r, Cream.g, Cream.b, 0.6f);
             note.lineSpacing = 1.3f;
             Stretch(note.rectTransform, 30, 30);
 
-            new GameObject("PhasePlaceholder").AddComponent<PhasePlaceholder>();
-            SaveScene(SceneNames.Fase1);
+            var ph = new GameObject("PhasePlaceholder").AddComponent<PhasePlaceholder>();
+            ph.saveAs = sceneName;
+            ph.cartelaSeconds = cardSeconds;
+            SaveScene(sceneName);
         }
 
         // -----------------------------------------------------------------------------------
@@ -476,7 +490,7 @@ namespace Iracema.EditorTools
 
         static void AddScenesToBuild()
         {
-            string[] order = { SceneNames.Title, SceneNames.MainMenu, SceneNames.Intro, SceneNames.Fase1 };
+            string[] order = { SceneNames.Title, SceneNames.MainMenu, SceneNames.Intro, SceneNames.Fase1, SceneNames.Fase2 };
             var result = new List<EditorBuildSettingsScene>();
             var ours = new HashSet<string>();
             foreach (var n in order)

@@ -9,7 +9,8 @@ namespace Iracema
     /// <summary>
     /// Estado da jornada durante uma fase: vida, Seiva, conchas e a pilha de subarmas.
     /// A subarma equipada é sempre o topo da pilha (a última coletada), como no GDD:
-    /// "trocar de subarma ocorre ao coletar o item correspondente".
+    /// "trocar de subarma ocorre ao coletar o item correspondente". O inventário
+    /// (<see cref="Select"/>/<see cref="Cycle"/>) troca levando a escolhida para o topo.
     /// </summary>
     public static class RunState
     {
@@ -102,16 +103,43 @@ namespace Iracema
         public static void Collect(Subweapon w)
         {
             if (w == Subweapon.Nenhuma) return;
+            MoveToTop(w);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Inventário: equipa uma subarma que já está na pilha (ela sobe para o topo).</summary>
+        public static bool Select(Subweapon w)
+        {
+            if (w == Equipped || !subweapons.Contains(w)) return false;
+            MoveToTop(w);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Equipa a próxima (dir = 1) ou a anterior (dir = -1) subarma que a Iracema tem, na ordem do enum.</summary>
+        public static bool Cycle(int dir)
+        {
+            int n = Enum.GetValues(typeof(Subweapon)).Length;
+            int i = (int)Equipped;
+            for (int step = 1; step < n; step++)
+            {
+                var w = (Subweapon)(((i + dir * step) % n + n) % n);
+                if (w != Subweapon.Nenhuma && subweapons.Contains(w)) return Select(w);
+            }
+            return false;
+        }
+
+        static void MoveToTop(Subweapon w)
+        {
             if (subweapons.Contains(w))
             {
-                var keep = new List<Subweapon>(subweapons);
+                var keep = new List<Subweapon>(subweapons); // topo -> base
                 keep.Remove(w);
                 keep.Reverse();
                 subweapons.Clear();
                 foreach (var k in keep) subweapons.Push(k);
             }
             subweapons.Push(w);
-            Changed?.Invoke();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -14,6 +14,10 @@ namespace Iracema
         public bool fromPlayer = true;
         /// <summary>Gira o sprite para apontar na direção do movimento.</summary>
         public bool alignToVelocity = true;
+        /// <summary>Giro em graus/s (faca e tocha arremessadas). Ignora alignToVelocity.</summary>
+        public float spin;
+        /// <summary>Chamado onde o projétil se desfez (chão ou alvo): a tocha vira fogo.</summary>
+        public System.Action<Vector2> Impact;
 
         Rigidbody2D rb;
         bool spent;
@@ -53,7 +57,8 @@ namespace Iracema
 
         void Update()
         {
-            if (alignToVelocity && rb.linearVelocity.sqrMagnitude > 0.01f)
+            if (spin != 0f) transform.Rotate(0f, 0f, spin * Time.deltaTime);
+            else if (alignToVelocity && rb.linearVelocity.sqrMagnitude > 0.01f)
             {
                 var v = rb.linearVelocity;
                 transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg);
@@ -90,6 +95,7 @@ namespace Iracema
         void Spend()
         {
             spent = true;
+            Impact?.Invoke(transform.position);
             Destroy(gameObject);
         }
     }
