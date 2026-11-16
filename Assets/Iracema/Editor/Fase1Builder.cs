@@ -671,6 +671,14 @@ namespace Iracema.EditorTools
         // =====================================================================================
         // Interface: HUD, dicas, cartela, vida da vilã, diálogo e pausa
 
+        /// <summary>Usado pela Fase 2 (<see cref="Fase2Builder"/>): o mesmo HUD, diálogo e pausa da Mata.</summary>
+        internal static Hud BuildSharedUI(Transform parent, out DialogueBox dialogue, out PauseMenu pause)
+        {
+            level = parent;
+            font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+            return BuildUI(out dialogue, out pause);
+        }
+
         static Hud BuildUI(out DialogueBox dialogue, out PauseMenu pause)
         {
             var canvasGo = new GameObject("HUD", typeof(RectTransform)) { layer = 5 };

@@ -25,6 +25,8 @@ namespace Iracema
         public SpriteRenderer body;
         [Tooltip("O desenho original olha para a direita?")]
         public bool artFacesRight = true;
+        [Tooltip("Cor do desenho fora do piscar de dano (os espíritos do rio usam tons de água).")]
+        public Color tint = Color.white;
         [Tooltip("Quadros de animação (o significado de cada índice está em cada inimigo). Vazio = desenho parado.")]
         public Sprite[] frames;
 
@@ -58,7 +60,9 @@ namespace Iracema
             if (body != null)
             {
                 flash -= Time.deltaTime;
-                body.color = flash > 0f ? new Color(1f, 0.45f, 0.45f, 1f) : Color.white;
+                // mantém a transparência (o jacaré do rio some ao mergulhar)
+                float alpha = body.color.a;
+                body.color = flash > 0f ? new Color(1f, 0.45f, 0.45f, alpha) : new Color(tint.r, tint.g, tint.b, alpha);
                 body.flipX = artFacesRight ? Facing < 0 : Facing > 0;
             }
         }

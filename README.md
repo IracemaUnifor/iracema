@@ -98,6 +98,25 @@ A tela pisca vermelha ao levar dano e os corações piscam com 3 de vida ou meno
 > As falas da Onça (`Fase1Builder.cs` → `BuildArena`) são provisórias, escritas a partir do resumo do GDD.
 > Troquem pelas do **Documento de Narrativas** no componente *BossArena* da cena.
 
+## Fase 2 — O Rio (em andamento)
+
+Menu **Iracema → Gerar Fase 2 (Rio)** recria a cena `Fase2_Rio` do zero. O roteiro fica em `Scripts/Rio/RioDirector.cs`
+e a arte em `Art/Fase2` (quadros e fundos do Drive; pedras, troncos e coletáveis reaproveitados da Fase 1).
+
+| Trecho | O que tem |
+| --- | --- |
+| Abertura | Quadros 00, 17, 17_1 a 17_4 |
+| Corredeiras (vista de cima) | Canoa desviando de pedras e troncos, sem combate (`RioTopo.cs`); termina no quadro 17_5 |
+| A Criatura | Criatura do Rio (vaivém ondulado, fala no 1º golpe); pausa na margem, quadros 21_1 a 21_3 |
+| Águas fundas | Redemoinhos e peixes; redemoinho gigante, quadros 22 a 23_5 (Espírito do Rio) |
+| O Jacaré | Jacaré Gigante (fala no 1º golpe); templo e amuleto, quadros 24_1 a 24_3 |
+| O Guardião | Grande Espírito do Rio (chefe); final, quadros 24_7 a 25_2 |
+
+No barco: ↑ ↓ ← → / WASD conduzem, J / C / Espaço / Z arremessam a lança, K usa a subarma (o amuleto deixa
+intangível). Para testar, o `RioDirector` tem **Start Act** (começar num trecho) e **Skip Story** (pular quadros).
+
+> A fazer: trecho de plataforma pulando de pedra em pedra depois que a canoa se parte (quadros 18 a 20).
+
 ## Fluxo das telas
 
 ```

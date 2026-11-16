@@ -8,6 +8,7 @@ namespace Iracema
         public const string Intro = "Introducao";
         public const string Fase1 = "Fase1_Mata";
         public const string Fase2 = "Fase2_Rio";
+        public const string Fase3 = "Fase3_Sertao";
     }
 
     /// <summary>Nomes dos sons em Resources/Iracema/Audio.</summary>
@@ -34,6 +35,7 @@ namespace Iracema
     {
         public const string Menu = "musica_menu";
         public const string Fase1 = "musica_fase1";
+        public const string Fase2 = "musica_fase2";
         public const string Boss = "musica_chefe";
     }
 }

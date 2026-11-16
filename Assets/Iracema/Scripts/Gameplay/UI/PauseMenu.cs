@@ -43,8 +43,11 @@ namespace Iracema
 
             if (!paused)
             {
+                // na Fase 2 quem está em cena é a canoa, não a IracemaCombat
                 var p = IracemaCombat.Instance;
-                if (GameInput.Pause && p != null && !p.IsDead && GameInput.Enabled) SetPaused(true);
+                var c = Canoa.Instance;
+                bool alive = p != null ? !p.IsDead : c != null && !c.IsDead;
+                if (GameInput.Pause && alive && GameInput.Enabled) SetPaused(true);
                 return;
             }
 
