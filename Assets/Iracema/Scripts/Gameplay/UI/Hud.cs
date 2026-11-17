@@ -97,6 +97,8 @@ namespace Iracema
                 for (int i = 0; i < hearts.Length; i++)
                     if (hearts[i] != null)
                     {
+                        // as cenas já montadas têm mais corações que a vida máxima: os de sobra somem
+                        hearts[i].enabled = i < RunState.MaxHealth;
                         hearts[i].sprite = i < RunState.Health ? heartFull : heartEmpty;
                         hearts[i].color = Color.white;
                     }

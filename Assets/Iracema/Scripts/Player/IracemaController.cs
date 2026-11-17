@@ -53,6 +53,9 @@ namespace Iracema
         public bool Attacking => attacking;
         public bool Running => running;
 
+        /// <summary>Embaixo d'água (Fase 2): gravidade leve, o pulo vira braçada (também no ar) e ↓ mergulha.</summary>
+        public bool Swimming { get; set; }
+
         /// <summary>
         /// Travada por dano, morte ou cena (usado por IracemaCombat): enquanto verdadeiro,
         /// este script não lê entrada nem mexe em velocidade/animação.
@@ -139,6 +142,22 @@ namespace Iracema
             {
                 attacking = true;
                 Play(Attack, true);
+            }
+
+            if (Swimming)
+            {
+                if (jumpPressed && !attacking)
+                {
+                    rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpSpeed * 0.5f);
+                    grounded = false;
+                }
+                rb.gravityScale = baseGravity * 0.2f;
+                float vy = rb.linearVelocity.y;
+                vy = down && !grounded ? Mathf.Max(vy - 14f * Time.deltaTime, -3.5f) : Mathf.Max(vy, -2f);
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, vy);
+                if (moveX != 0f && !attacking) sr.flipX = moveX < 0f;
+                Animate();
+                return;
             }
 
             if (jumpPressed && grounded && !crouching && !attacking)

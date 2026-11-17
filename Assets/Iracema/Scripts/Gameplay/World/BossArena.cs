@@ -3,6 +3,13 @@ using UnityEngine;
 
 namespace Iracema
 {
+    /// <summary>Vilã que luta numa <see cref="BossArena"/>.</summary>
+    public interface IArenaBoss
+    {
+        void Activate();
+        void ResetFight(Vector2 position);
+    }
+
     /// <summary>
     /// Arena da vilã da fase. Ao entrar: fecha as passagens, trava a câmera, abre o diálogo em que
     /// a vilã conta um capítulo da história de Iracema e começa a luta. Ao vencer: diálogo final,
@@ -10,13 +17,19 @@ namespace Iracema
     /// </summary>
     public class BossArena : PlayerZone
     {
-        public Onca boss;
+        [Tooltip("Vilã da arena: precisa implementar IArenaBoss (Onça, Criatura do Rio, Jacaré, Espírito).")]
+        public EnemyBase boss;
         [Tooltip("Paredes que fecham a arena durante a luta.")]
         public GameObject[] gates;
         [Tooltip("Limites da câmera durante a luta (x, y, largura, altura).")]
         public Rect cameraBounds;
         public DialogueLine[] before;
         public DialogueLine[] after;
+        public string sceneToSave = SceneNames.Fase1;
+        [Tooltip("Onde a Iracema volta se cair num buraco/na água durante a luta (dentro da arena). Vazio = última tocha.")]
+        public Transform respawnPoint;
+        public string musicAfter = Music.Fase1;
+        [TextArea] public string victoryHint = "A PASSAGEM ESTÁ LIVRE. SIGA PARA O LESTE.";
 
         bool fighting, introDone, won;
         Vector2 bossStart;
@@ -49,6 +62,7 @@ namespace Iracema
         {
             fighting = true;
             SetGates(true);
+            if (respawnPoint != null) RunState.Checkpoint = respawnPoint.position;
             CameraFollow.SetBounds(cameraBounds);
             AudioManager.PlayMusic(Music.Boss);
 
@@ -63,7 +77,7 @@ namespace Iracema
                 GameInput.Enabled = true;
             }
 
-            boss.Activate();
+            (boss as IArenaBoss)?.Activate();
             Hud.ShowBoss(boss);
         }
 
@@ -72,7 +86,7 @@ namespace Iracema
             won = true;
             fighting = false;
             Hud.HideBoss();
-            AudioManager.PlayMusic(Music.Fase1);
+            AudioManager.PlayMusic(musicAfter);
             var p = IracemaCombat.Instance;
             yield return new WaitForSeconds(1f);
             if (p != null && !p.IsDead)
@@ -84,19 +98,19 @@ namespace Iracema
             }
             SetGates(false);
             CameraFollow.ResetBounds();
-            RunState.Save(SceneNames.Fase1);
-            Hud.ShowHint("A PASSAGEM ESTÁ LIVRE. SIGA PARA O LESTE.", 4f);
+            RunState.Save(sceneToSave);
+            if (!string.IsNullOrEmpty(victoryHint)) Hud.ShowHint(victoryHint, 4f);
         }
 
         void OnPlayerDied()
         {
             if (!fighting || won) return;
             fighting = false;
-            boss.ResetFight(bossStart);
+            (boss as IArenaBoss)?.ResetFight(bossStart);
             Hud.HideBoss();
             SetGates(false);
             CameraFollow.ResetBounds();
-            AudioManager.PlayMusic(Music.Fase1);
+            AudioManager.PlayMusic(musicAfter);
         }
 
         void OnDrawGizmosSelected()

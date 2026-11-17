@@ -112,7 +112,7 @@ namespace Iracema.EditorTools
         // =====================================================================================
         // Arte
 
-        static void ConfigureArt()
+        internal static void ConfigureArt()
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             foreach (var path in Directory.GetFiles(Art, "*.png", SearchOption.AllDirectories))
@@ -387,7 +387,7 @@ namespace Iracema.EditorTools
             SetText("Palco/Pausa/Controles2", "SUBARMA: K / L    TROCAR ARMA: TAB / 1 2 3");
         }
 
-        static void BuildStoryOverlay(Transform canvas)
+        internal static void BuildStoryOverlay(Transform canvas)
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             var stage = canvas.Find("Palco");

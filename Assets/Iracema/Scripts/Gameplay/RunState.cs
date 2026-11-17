@@ -14,7 +14,7 @@ namespace Iracema
     /// </summary>
     public static class RunState
     {
-        public const int MaxHealth = 10;
+        public const int MaxHealth = 5;
         public const int MaxSeiva = 99;
 
         public static int Health { get; private set; } = MaxHealth;

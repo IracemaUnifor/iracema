@@ -58,6 +58,8 @@ namespace Iracema
         public float invulnerableTime = 1.3f;
         public Vector2 knockback = new Vector2(4f, 6f);
         public float deathDelay = 2.4f;
+        [Tooltip("Segundos intangível ao usar o Amuleto Sagrado.")]
+        public float amuletoSeconds = 3f;
 
         public static IracemaCombat Instance { get; private set; }
         public static event Action Died;
@@ -140,12 +142,19 @@ namespace Iracema
         void TryShoot()
         {
             var w = RunState.Equipped;
-            // shortcut: o Amuleto ainda não tem efeito; implementar quando entrar numa fase
-            if (w == Subweapon.Nenhuma || w == Subweapon.Amuleto) return;
+            if (w == Subweapon.Nenhuma) return;
             if (!RunState.SpendSeiva(RunState.Cost(w)))
             {
                 Hud.ShowHint("SEM SEIVA! QUEBRE FOGUEIRAS E PLANTAS SAGRADAS.", 2f);
                 AudioManager.Play(Sfx.Back);
+                return;
+            }
+            if (w == Subweapon.Amuleto)
+            {
+                // GDD: o amuleto torna intangível por um curto período
+                invulnerable = amuletoSeconds;
+                AudioManager.Play(Sfx.Pickup);
+                Hud.ShowHint("O AMULETO AQUECE: NADA TE TOCA POR UM INSTANTE.", 1.5f);
                 return;
             }
             StartCoroutine(Shoot(w));

@@ -207,14 +207,14 @@ namespace Iracema.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static Sprite[] Frames(string prefix, int count)
+        internal static Sprite[] Frames(string prefix, int count)
         {
             var list = new Sprite[count];
             for (int i = 0; i < count; i++) list[i] = Sp($"{prefix}_{i:00}");
             return list;
         }
 
-        static Sprite Sp(string rel)
+        internal static Sprite Sp(string rel)
         {
             var s = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{rel}.png");
             if (s == null) Debug.LogError($"[Iracema] Sprite não encontrado: {Art}/{rel}.png");
@@ -225,7 +225,7 @@ namespace Iracema.EditorTools
         // Iracema e câmera
 
         /// <summary>Só usado se a cena não tiver a Iracema: recria a mesma montagem do time.</summary>
-        static IracemaController CreatePlayer()
+        internal static IracemaController CreatePlayer()
         {
             var go = new GameObject("Player");
             var sr = go.AddComponent<SpriteRenderer>();
@@ -241,7 +241,7 @@ namespace Iracema.EditorTools
             return go.AddComponent<IracemaController>();
         }
 
-        static IracemaCombat SetupPlayer(IracemaController player)
+        internal static IracemaCombat SetupPlayer(IracemaController player)
         {
             var go = player.gameObject;
             go.layer = Layers.Player;
@@ -259,7 +259,7 @@ namespace Iracema.EditorTools
             return combat;
         }
 
-        static Camera CreateCamera()
+        internal static Camera CreateCamera()
         {
             var go = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = go.AddComponent<Camera>();
@@ -268,7 +268,7 @@ namespace Iracema.EditorTools
             return cam;
         }
 
-        static void SetupCamera(Camera cam, Transform target)
+        internal static void SetupCamera(Camera cam, Transform target)
         {
             cam.orthographic = true;
             cam.orthographicSize = 5f;
@@ -452,7 +452,7 @@ namespace Iracema.EditorTools
 
         // ---------------------------------------------------------------- peças
 
-        static GameObject Spr(string name, Sprite sprite, Vector2 pos, int order, float scale = 1f, Transform parent = null)
+        internal static GameObject Spr(string name, Sprite sprite, Vector2 pos, int order, float scale = 1f, Transform parent = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent != null ? parent : level);
@@ -464,7 +464,7 @@ namespace Iracema.EditorTools
             return go;
         }
 
-        static SpriteRenderer Tiled(string name, Sprite sprite, Vector2 center, Vector2 size, int order, Transform parent,
+        internal static SpriteRenderer Tiled(string name, Sprite sprite, Vector2 center, Vector2 size, int order, Transform parent,
                                     float scale = 1f)
         {
             var go = Spr(name, sprite, center, order, scale, parent);
@@ -476,7 +476,7 @@ namespace Iracema.EditorTools
         }
 
         /// <summary>Bloco de chão de x0 a x1 com a superfície em <paramref name="top"/>.</summary>
-        static void Ground(float x0, float x1, float top)
+        internal static void Ground(float x0, float x1, float top)
         {
             var go = new GameObject($"Chao {x0:0}-{x1:0}") { layer = Layers.Ground };
             go.transform.SetParent(level);
@@ -493,7 +493,7 @@ namespace Iracema.EditorTools
                   new Vector2(w, fillTop - bottom), -1, go.transform);
         }
 
-        static GameObject Wall(float x0, float x1, float bottom, float height)
+        internal static GameObject Wall(float x0, float x1, float bottom, float height)
         {
             var go = new GameObject("Parede") { layer = Layers.Ground };
             go.transform.SetParent(level);
@@ -504,7 +504,7 @@ namespace Iracema.EditorTools
         }
 
         /// <summary>Plataforma de mão única (dá para subir por baixo).</summary>
-        static void Platform(float x0, float x1, float top)
+        internal static void Platform(float x0, float x1, float top)
         {
             var go = new GameObject($"Plataforma {x0:0}") { layer = Layers.Ground };
             go.transform.SetParent(level);
@@ -520,7 +520,7 @@ namespace Iracema.EditorTools
                   new Vector2(x1 - x0, h), 2, go.transform);
         }
 
-        static void Thorns(float x0, float x1, float y)
+        internal static void Thorns(float x0, float x1, float y)
         {
             var go = new GameObject("Espinhos") { layer = Layers.EnemyAttack };
             go.transform.SetParent(level);
@@ -532,13 +532,13 @@ namespace Iracema.EditorTools
             Tiled("Visual", Sp("Gerados/espinhos"), go.transform.position, new Vector2(x1 - x0, 0.75f), 6, go.transform, 2f);
         }
 
-        static void Kill(float x0, float x1, float y)
+        internal static void Kill(float x0, float x1, float y)
         {
             var z = Zone<KillZone>("Buraco", (x0 + x1) / 2f, y - 1f, x1 - x0, 2f);
             z.damage = 2;
         }
 
-        static T Zone<T>(string name, float x, float y, float w, float h) where T : Component
+        internal static T Zone<T>(string name, float x, float y, float w, float h) where T : Component
         {
             var go = new GameObject(name) { layer = Layers.Trigger };
             go.transform.SetParent(level);
@@ -550,14 +550,14 @@ namespace Iracema.EditorTools
         }
 
         /// <param name="always">Falso = só na primeira passagem. Verdadeiro para desafios: volta a aparecer depois de cair.</param>
-        static void Hint(float x0, float x1, string text, bool always = false)
+        internal static void Hint(float x0, float x1, string text, bool always = false)
         {
             var z = Zone<HintZone>("Dica", (x0 + x1) / 2f, -1f, x1 - x0, 12f);
             z.text = text;
             z.once = !always;
         }
 
-        static void CheckpointAt(float x, float ground)
+        internal static void CheckpointAt(float x, float ground)
         {
             var cp = Zone<Checkpoint>("Checkpoint", x, ground, 1.5f, 5f);
             var p = new GameObject("Retorno").transform;
@@ -567,18 +567,18 @@ namespace Iracema.EditorTools
             Decor("Elementos/torch", x - 1.2f, ground, -4, 1f);
         }
 
-        static void Decor(string sprite, float x, float y, int order, float scale)
+        internal static void Decor(string sprite, float x, float y, int order, float scale)
         {
             Spr(Path.GetFileName(sprite), Sp(sprite), new Vector2(x, y), order, scale);
         }
 
-        static void Tree(string sprite, float x, float y)
+        internal static void Tree(string sprite, float x, float y)
         {
             var go = Spr(sprite, Sp("Vegetacao/" + sprite), new Vector2(x, y - 0.2f), -20, 1.6f);
             go.GetComponent<SpriteRenderer>().color = new Color(0.8f, 0.88f, 0.8f);
         }
 
-        static Pickup Pick(string sprite, float x, float y, PickupKind kind, int amount, float scale)
+        internal static Pickup Pick(string sprite, float x, float y, PickupKind kind, int amount, float scale)
         {
             var go = Spr(kind.ToString(), Sp(sprite), new Vector2(x, y), 15, scale);
             go.layer = Layers.Pickup;
@@ -588,7 +588,7 @@ namespace Iracema.EditorTools
             return p;
         }
 
-        static void Breakable(string sprite, float x, float y, int seiva, float scale)
+        internal static void Breakable(string sprite, float x, float y, int seiva, float scale)
         {
             var go = new GameObject("Quebravel " + Path.GetFileName(sprite)) { layer = Layers.Enemy };
             go.transform.SetParent(level);
@@ -603,7 +603,7 @@ namespace Iracema.EditorTools
             b.body = vis.GetComponent<SpriteRenderer>();
         }
 
-        static T Enemy<T>(string name, float x, float y, string sprite, float scale, Vector2 bodySize, int contactDamage,
+        internal static T Enemy<T>(string name, float x, float y, string sprite, float scale, Vector2 bodySize, int contactDamage,
                           Vector2 contactSize, Transform parent = null) where T : EnemyBase
         {
             var go = new GameObject(name) { layer = Layers.Enemy };
@@ -632,7 +632,7 @@ namespace Iracema.EditorTools
             return e;
         }
 
-        static void Cobra(float x, float y, float range, bool spitter = false)
+        internal static void Cobra(float x, float y, float range, bool spitter = false)
         {
             var c = Enemy<Cobra>(spitter ? "Cobra Cuspideira" : "Cobra", x, y, "Inimigos/cobra_00", 0.75f,
                                  new Vector2(0.8f, 1.1f), 1, new Vector2(0.7f, 0.9f));
@@ -670,6 +670,13 @@ namespace Iracema.EditorTools
 
         // =====================================================================================
         // Interface: HUD, dicas, cartela, vida da vilã, diálogo e pausa
+
+        /// <summary>Fase 2: as peças desta classe passam a montar dentro de <paramref name="parent"/>.</summary>
+        internal static void Begin(Transform parent)
+        {
+            level = parent;
+            font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+        }
 
         /// <summary>Usado pela Fase 2 (<see cref="Fase2Builder"/>): o mesmo HUD, diálogo e pausa da Mata.</summary>
         internal static Hud BuildSharedUI(Transform parent, out DialogueBox dialogue, out PauseMenu pause)
@@ -867,11 +874,16 @@ namespace Iracema.EditorTools
             return t;
         }
 
-        static void AddToBuild()
+        internal static void AddToBuild()
+        {
+            AddToBuild(ScenePath);
+        }
+
+        internal static void AddToBuild(string path)
         {
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            if (list.Exists(s => s.path == ScenePath)) return;
-            list.Add(new EditorBuildSettingsScene(ScenePath, true));
+            if (list.Exists(s => s.path == path)) return;
+            list.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = list.ToArray();
         }
     }

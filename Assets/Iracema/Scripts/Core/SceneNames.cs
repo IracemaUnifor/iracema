@@ -8,6 +8,7 @@ namespace Iracema
         public const string Intro = "Introducao";
         public const string Fase1 = "Fase1_Mata";
         public const string Fase2 = "Fase2_Rio";
+        public const string Fase2b = "Fase2_Travessia";
         public const string Fase3 = "Fase3_Sertao";
     }
 

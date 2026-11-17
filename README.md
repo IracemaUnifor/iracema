@@ -98,24 +98,25 @@ A tela pisca vermelha ao levar dano e os corações piscam com 3 de vida ou meno
 > As falas da Onça (`Fase1Builder.cs` → `BuildArena`) são provisórias, escritas a partir do resumo do GDD.
 > Troquem pelas do **Documento de Narrativas** no componente *BossArena* da cena.
 
-## Fase 2 — O Rio (em andamento)
+## Fase 2 — O Rio
 
-Menu **Iracema → Gerar Fase 2 (Rio)** recria a cena `Fase2_Rio` do zero. O roteiro fica em `Scripts/Rio/RioDirector.cs`
-e a arte em `Art/Fase2` (quadros e fundos do Drive; pedras, troncos e coletáveis reaproveitados da Fase 1).
+Duas cenas, cada uma com seu menu de geração (recriam a cena do zero):
 
-| Trecho | O que tem |
+- **Iracema → Gerar Fase 2 (Rio)** → `Fase2_Rio`: quadros de abertura (00, 17 a 17_4) e as corredeiras vistas de
+  cima — a canoa só desvia de pedras e troncos (`RioTopo.cs`). Termina no quadro 17_5 (a canoa se parte).
+- **Iracema → Gerar Fase 2 (Travessia)** → `Fase2_Travessia`: plataforma como a Fase 1, com a mesma Iracema e HUD.
+
+| Parte da travessia | O que tem |
 | --- | --- |
-| Abertura | Quadros 00, 17, 17_1 a 17_4 |
-| Corredeiras (vista de cima) | Canoa desviando de pedras e troncos, sem combate (`RioTopo.cs`); termina no quadro 17_5 |
-| A Criatura | Criatura do Rio (vaivém ondulado, fala no 1º golpe); pausa na margem, quadros 21_1 a 21_3 |
-| Águas fundas | Redemoinhos e peixes; redemoinho gigante, quadros 22 a 23_5 (Espírito do Rio) |
-| O Jacaré | Jacaré Gigante (fala no 1º golpe); templo e amuleto, quadros 24_1 a 24_3 |
-| O Guardião | Grande Espírito do Rio (chefe); final, quadros 24_7 a 25_2 |
+| A. Pedras do rio (x 0–135) | Pedras soltas que afundam, troncos boiando, piranhas que saltam; cair na água custa 2 de vida. Chefe: **Criatura do Rio** (q19) na poça entre pedras |
+| Redemoinho | Quadros 22 e 22_1 levam ao fundo do rio |
+| B. Fundo do rio (x 195–272) | Nado: Espaço / Z dá braçadas também no meio da água, ↓ mergulha. Peixes e águas-vivas. Quadros 22_2 a 23_5 (Espírito do Rio), ganha a tocha |
+| C. Caverna do templo (x 295–404) | Cobras, pedras que cedem, chefe **Jacaré Gigante** (q24); quadros 24_1 a 24_3 e o **amuleto** (K: intangível, 5 Seiva) |
+| D. Cachoeira (x 404–445) | Quadros 24_4 a 24_6 e o chefe **Grande Espírito do Rio** (fala na metade da vida); final 24_7 a 25_2 |
 
-No barco: ↑ ↓ ← → / WASD conduzem, J / C / Espaço / Z arremessam a lança, K usa a subarma (o amuleto deixa
-intangível). Para testar, o `RioDirector` tem **Start Act** (começar num trecho) e **Skip Story** (pular quadros).
-
-> A fazer: trecho de plataforma pulando de pedra em pedra depois que a canoa se parte (quadros 18 a 20).
+Scripts em `Scripts/Rio` (canoa) e `Scripts/Rio/Travessia` (plataformas, nado, inimigos e chefes).
+As falas dos vilões são as do Documento de Narrativas. A arte vem do Drive (`Art/Fase2`: quadros e trechos do rio);
+pedras, água, canoa vista de cima, água-viva e redemoinho foram gerados.
 
 ## Fluxo das telas
 

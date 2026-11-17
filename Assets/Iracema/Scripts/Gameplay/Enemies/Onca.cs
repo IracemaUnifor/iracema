@@ -10,7 +10,7 @@ namespace Iracema
     /// Abaixo da metade da vida entra em fúria: mais rápida, descansa menos e dá botes seguidos.
     /// Quadros (<see cref="EnemyBase.frames"/>): 0-3 correndo, 4 parada, 5 rugido, 6 agachada, 7 saltando.
     /// </summary>
-    public class Onca : EnemyBase
+    public class Onca : EnemyBase, IArenaBoss
     {
         [Header("Onça")]
         public LevelGraph graph;

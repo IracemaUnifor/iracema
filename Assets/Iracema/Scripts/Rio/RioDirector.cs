@@ -53,6 +53,8 @@ namespace Iracema
         public GrandeEspirito espiritoModelo;
 
         public string nextScene = SceneNames.Fase3;
+        [Tooltip("Depois das corredeiras segue para a travessia a pé (Fase2_Travessia). Desligado = trechos de canoa antigos.")]
+        public bool travessia = true;
 
         [Header("Teste")]
         [Tooltip("Começa direto neste trecho (0 a 4). Deixe 0 no jogo final.")]
@@ -129,6 +131,15 @@ namespace Iracema
             for (act = from; act <= 4; act++)
             {
                 bool again = retry && act == from;
+                if (act == 0 && travessia)
+                {
+                    // depois da canoa, a travessia a pé é uma fase de plataforma (Fase2_Travessia)
+                    yield return Corredeiras(again);
+                    GameInput.Enabled = false;
+                    RunState.Save(SceneNames.Fase2b);
+                    SceneFader.LoadScene(SceneNames.Fase2b, 1f);
+                    yield break;
+                }
                 switch (act)
                 {
                     case 0: yield return Corredeiras(again); break;
@@ -162,6 +173,7 @@ namespace Iracema
             AudioManager.Play(Sfx.Break);
             ClearWorld();
             yield return Historia(canoaSeParte);
+            if (travessia) yield break;
             canoa.SetRaft(true);
             yield return Fala(new DialogueLine("Iracema", "Este tronco é instável... a correnteza o leva sem parar. " +
                                                          "Não há tempo para hesitar."));
