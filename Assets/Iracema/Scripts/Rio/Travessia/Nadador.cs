@@ -23,6 +23,14 @@ namespace Iracema
         public Vector2 restTime = new Vector2(1.2f, 2.4f);
         public float drift = 1.5f;
 
+        [Header("Mergulho (morcego)")]
+        [Tooltip("Voa no vaivém e, quando a Iracema chega perto, mergulha na direção dela e volta.")]
+        public bool swoop;
+        public float swoopRange = 5f;
+        public float swoopSpeed = 7f;
+        [Tooltip("Quadros de bater de asas / nadar (opcional).")]
+        public Sprite[] anim;
+
         Vector2 home;
         float t, wait;
         bool inAir;
@@ -44,6 +52,8 @@ namespace Iracema
         protected override void Tick()
         {
             t += Time.deltaTime;
+            if (anim != null && anim.Length > 0 && body != null) body.sprite = anim[(int)(t * 8f) % anim.Length];
+            if (swoop && Swoop()) return;
             if (!jumper)
             {
                 float x = home.x + Mathf.Sin(t * speed / Mathf.Max(0.5f, range)) * range;
@@ -78,6 +88,40 @@ namespace Iracema
                 wait = Random.Range(restTime.x, restTime.y);
                 ChangeState(EnemyState.Parado);
             }
+        }
+
+        Vector2 swoopFrom, swoopTo;
+        float swoopT = -1f, swoopCool;
+
+        /// <summary>Mergulho do morcego: desce em arco até onde a Iracema estava e volta ao vaivém.</summary>
+        bool Swoop()
+        {
+            swoopCool -= Time.deltaTime;
+            if (swoopT < 0f)
+            {
+                if (swoopCool > 0f || Player == null || Player.IsDead) return false;
+                var target = (Vector2)Player.transform.position + Vector2.up * 0.9f;
+                if (Vector2.Distance(target, transform.position) > swoopRange) return false;
+                swoopFrom = transform.position;
+                swoopTo = target;
+                swoopT = 0f;
+                ChangeState(EnemyState.Ataque);
+            }
+            float dur = Vector2.Distance(swoopFrom, swoopTo) * 2f / swoopSpeed;
+            swoopT += Time.deltaTime / Mathf.Max(0.3f, dur);
+            float u = Mathf.Clamp01(swoopT);
+            // vai e volta: 0 → alvo (meio) → origem
+            float k = Mathf.Sin(Mathf.PI * u);
+            transform.position = Vector2.Lerp(swoopFrom, swoopTo, k) + Vector2.right * ((swoopTo.x - swoopFrom.x) * (u - 0.5f) * 0.6f);
+            Facing = swoopTo.x >= swoopFrom.x ? (u < 0.5f ? 1 : -1) : (u < 0.5f ? -1 : 1);
+            if (u >= 1f)
+            {
+                swoopT = -1f;
+                swoopCool = 2.2f;
+                transform.position = swoopFrom;
+                ChangeState(EnemyState.Patrulha);
+            }
+            return true;
         }
 
         void Hide(bool hidden)

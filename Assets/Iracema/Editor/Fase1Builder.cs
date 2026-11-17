@@ -423,7 +423,7 @@ namespace Iracema.EditorTools
                                    new Vector2(2f, 1.15f), 2, new Vector2(1.8f, 0.9f), root);
             onca.frames = Frames("Inimigos/onca", 8);
             onca.graph = graph;
-            onca.maxHealth = 16;
+            onca.maxHealth = 35;
             onca.hitPush = 0.6f;
             onca.seivaDrop = 5;
             onca.conchasDrop = 100;

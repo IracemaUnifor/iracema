@@ -23,6 +23,8 @@ namespace Iracema.EditorTools
         const float WaterTop = -1f;
 
         static Transform level;
+        static Transform models;
+        static Jato jatoModel;
 
         [MenuItem("Iracema/Gerar Fase 2 (Travessia)", priority = 3)]
         public static void BuildMenu()
@@ -59,6 +61,17 @@ namespace Iracema.EditorTools
             var spawn = new GameObject("Inicio").transform;
             spawn.SetParent(level);
             spawn.position = new Vector3(2f, 0.1f, 0f);
+
+            var fx = new GameObject("Efeitos").AddComponent<Efeitos>();
+            fx.transform.SetParent(level);
+            fx.respingo = new[] { Sp("Gerados/respingo_00"), Sp("Gerados/respingo_01"), Sp("Gerados/respingo_02"), Sp("Gerados/respingo_03") };
+            fx.brilho = Sp("Gerados/brilho");
+            fx.ondaChoque = Sp("Gerados/onda_choque");
+            fx.sombra = Sp("Gerados/sombra");
+            models = new GameObject("Modelos (desligados)").transform;
+            models.SetParent(level);
+            jatoModel = Jato(0f, 0f, 0f, models);
+            jatoModel.gameObject.SetActive(false);
 
             BuildPedras();
             BuildFundo();
@@ -98,8 +111,10 @@ namespace Iracema.EditorTools
         static void BuildPedras()
         {
             Trecho(-6f, "Fundos/trecho_01", Color.white, null, null);
-            Fase1Builder.Kill(-6f, 135f, -2.5f);
+            AguaKill(-6f, 135f);
             Agua(-6f, 135f);
+            Ambiente("Vaga-lumes", Sp("Gerados/vagalume"), -6f, 135f, 3f, new Vector2(-0.3f, -0.2f), new Vector2(0.3f, 0.3f),
+                     new Color(1f, 0.95f, 0.6f, 0.9f), new Vector2(-1f, 4f));
 
             Fase1Builder.Ground(-6f, 10f, 0f);
             Fase1Builder.Tree("tree_large_01", -2f, 0f);
@@ -113,34 +128,44 @@ namespace Iracema.EditorTools
             Piranha(24.4f);
             Rocha(25.5f, 28f, 0.6f);
             Tronco(29.5f, 0.3f, 4.5f);
-            Fase1Builder.Hint(28f, 31f, "TRONCO BOIANDO: SUBA NELE E ESPERE A CORRENTEZA LEVAR.");
+            Fase1Builder.Hint(28f, 31f, "TRONCO BOIANDO: SUBA NELE... E CUIDADO COM OS JATOS D'ÁGUA!");
+            Jato(32f, WaterTop, 0f);
+            Jato(35.5f, WaterTop, 1.6f);
             Rocha(37f, 41f, 1f);
             Fase1Builder.CheckpointAt(38.5f, 1f);
             Fase1Builder.Breakable("Itens/crystal", 40.2f, 1f, 3, 1.2f);
 
             Trecho(42f, "Fundos/trecho_02", Color.white, "AS CORREDEIRAS", "A água é forte e traiçoeira.");
             Rocha(43f, 45f, 1.8f);
-            Piranha(46.3f);
+            Cardume(46.3f, 2);
+            Chuva(43f, 60f, 1.7f, Sp("Gerados/pedra_cima_02"), 1.3f);
+            Fase1Builder.Hint(42f, 46f, "O BARRANCO DESMORONA! FIQUE DE OLHO NAS SOMBRAS.", always: true);
             Queda(47.5f, 49f, 2.6f);
             Rocha(51.5f, 54f, 1.6f);
             Fase1Builder.Pick("Gerados/concha", 52.7f, 3.2f, PickupKind.Concha, 30, 2f);
-            Piranha(55.2f, 4.2f);
+            Cardume(55.2f, 3);
             Rocha(56.5f, 60f, 0.6f);
             Tronco(61.5f, 0.5f, 4f);
-            Piranha(64f);
-            Queda(70f, 71.5f, 1.4f);
-            Queda(73f, 74.5f, 1.8f);
+            Cardume(64f, 2);
+            Jato(67.5f, WaterTop, 0.8f);
+            // vitórias-régias que sobem e descem com a correnteza
+            Vitoria(70.5f, -0.2f, 2.4f, 3.2f);
+            Cardume(72.2f, 2);
+            Vitoria(74f, 1.8f, -1.8f, 2.6f);
             Rocha(76f, 80f, 0.8f);
             Fase1Builder.CheckpointAt(77f, 0.8f);
             Fase1Builder.Pick("Gerados/caju", 79f, 1.6f, PickupKind.Fruto, 2, 2f);
 
             Trecho(80f, "Fundos/trecho_05", Color.white, null, null);
             Rocha(82f, 84f, 1.6f);
-            Piranha(85f);
+            Cardume(85f, 2);
             Queda(86f, 87.5f, 2.4f);
-            Piranha(88.4f, 4f);
+            Jato(88.4f, WaterTop, 0.5f);
+            Cardume(88.4f, 2);
             Rocha(89.5f, 91.5f, 1.4f);
             Tronco(93f, 0.4f, 4.5f);
+            Jato(95.5f, WaterTop, 0f);
+            Jato(98f, WaterTop, 1.2f);
             Rocha(100f, 111f, 0.6f); // pedra contínua até a poça: sem vão debaixo do portão
             Fase1Builder.CheckpointAt(101.5f, 0.6f);
             Fase1Builder.Breakable("Itens/crystal", 104f, 0.6f, 4, 1.2f);
@@ -157,8 +182,15 @@ namespace Iracema.EditorTools
             Fase1Builder.Platform(118.8f, 121f, -0.3f);
 
             var criatura = Chefe<CriaturaDoRioChefe>("Criatura do Rio", 116f, WaterTop - 1.5f, 1.6f,
-                new Color(0.72f, 0.92f, 1f), 12, new Vector2(2.8f, 1.6f), new Vector2(2.4f, 1.3f), 1, kinematic: true);
+                new Color(0.72f, 0.92f, 1f), 22, new Vector2(2.8f, 1.6f), new Vector2(2.4f, 1.3f), 1, kinematic: true);
             criatura.waterY = WaterTop;
+            criatura.lowPlatforms = new[] { 112.1f, 119.9f };
+            criatura.jatoTemplate = jatoModel;
+            var minion = Piranha(116f, 5.5f);
+            minion.restTime = new Vector2(0.6f, 1.4f);
+            minion.gameObject.SetActive(false);
+            minion.transform.SetParent(models);
+            criatura.minionTemplate = minion;
             criatura.leftX = 114.3f;
             criatura.rightX = 117.7f;
             // a zona começa 3 m depois do portão: ele fecha atrás da Iracema, não em cima dela
@@ -201,18 +233,27 @@ namespace Iracema.EditorTools
             Rocha(214f, 221f, 1.6f);
             Rocha(221f, 240f, 0f);
             Rocha(231f, 233f, 3.8f);
+            Fase1Builder.Thorns(231f, 233f, 3.8f);        // ouriços no alto da pedra: passar por cima, rente ao teto
+            Fase1Builder.Wall(224f, 240f, 7f, 2f).name = "Teto baixo (tunel)";
             Rocha(240f, 256f, 0.6f);
             Rocha(256f, 272f, 0f);
             Fase1Builder.CheckpointAt(197.5f, 0f);
             Fase1Builder.CheckpointAt(241.5f, 0.6f);
 
+            Ambiente("Bolhas", Sp("Gerados/bolha"), 195f, 272f, 7f, new Vector2(-0.1f, 0.8f), new Vector2(0.1f, 1.6f),
+                     new Color(1f, 1f, 1f, 0.8f), new Vector2(-4f, 2f));
             Peixe(205f, 3f, 4f);
-            AguaViva(212f, 4.5f);
-            Peixe(226f, 4.5f, 3.5f);
-            AguaViva(236f, 6f);
-            Peixe(248f, 2.8f, 4f);
-            AguaViva(252f, 4f);
-            Peixe(262f, 5f, 3f);
+            AguaViva(209f, 5.5f);
+            Corrente(211f, 221f, 1.6f, 7f, new Vector2(-3.2f, 0f));
+            Poraque(217f, 4.2f, 2f);
+            Peixe(226f, 2.2f, 3f);
+            AguaViva(236f, 5.2f);
+            Poraque(245f, 2.5f, 3f);
+            Corrente(244f, 255f, 0.6f, 8f, new Vector2(0f, -2.2f));
+            Peixe(248f, 5f, 4f);
+            AguaViva(252f, 3f);
+            Poraque(259f, 3.5f, 2.5f);
+            Peixe(264f, 5f, 3f);
             Fase1Builder.Breakable("Itens/crystal", 218f, 1.6f, 4, 1.2f);
             Fase1Builder.Pick("Gerados/concha", 232f, 6.2f, PickupKind.Concha, 100, 2.2f);
             Fase1Builder.Breakable("Itens/crystal", 250f, 0.6f, 4, 1.2f);
@@ -234,7 +275,13 @@ namespace Iracema.EditorTools
             Fase1Builder.Wall(294f, 295f, 0f, 12f);
             Rocha(295f, 330f, 0f);
             Fase1Builder.CheckpointAt(299f, 0f);
+            Ambiente("Poeira", Sp("Gerados/vagalume"), 295f, 404f, 4f, new Vector2(-0.1f, -0.6f), new Vector2(0.1f, -0.2f),
+                     new Color(0.85f, 0.8f, 0.7f, 0.5f), new Vector2(1f, 5f));
+            Chuva(300f, 358f, 2.4f, Sp("Gerados/estalactite"), 1.8f);
+            Fase1Builder.Hint(299f, 303f, "ESTALACTITES! A SOMBRA MOSTRA ONDE ELAS CAEM.", always: true);
+            Morcego(306f, 4f);
             Fase1Builder.Cobra(312f, 0f, 2f);
+            Morcego(318f, 4.5f);
             Fase1Builder.Cobra(322f, 0f, 0f, spitter: true);
             Fase1Builder.Breakable("Itens/crystal", 317f, 0f, 3, 1.2f);
             Rocha(330f, 336f, 1.4f);
@@ -242,7 +289,10 @@ namespace Iracema.EditorTools
             Fase1Builder.Pick("Gerados/concha", 333.5f, 4.4f, PickupKind.Concha, 50, 2f);
             Rocha(336f, 360f, 0f);
             Fase1Builder.Cobra(345f, 0f, 2f);
-            Fase1Builder.Cobra(354f, 0f, 1.5f);
+            Morcego(340f, 4.2f);
+            Morcego(349f, 5f);
+            Fase1Builder.Cobra(354f, 0f, 1.5f, spitter: true);
+            Morcego(365f, 4f);
 
             // vão com pedras que caem
             Fase1Builder.Hint(357f, 361f, "AS PEDRAS DO TEMPLO TAMBÉM CEDEM. NÃO PARE!", always: true);
@@ -261,7 +311,13 @@ namespace Iracema.EditorTools
             Fase1Builder.Platform(378f, 381f, 2f);
             Fase1Builder.Platform(388f, 391f, 2f);
             var jacare = Chefe<JacareChefe>("Jacaré Gigante", 390f, 0f, 2f,
-                new Color(0.7f, 0.85f, 0.55f), 16, new Vector2(3.6f, 1.4f), new Vector2(3.2f, 1.1f), 2, kinematic: false);
+                new Color(0.7f, 0.85f, 0.55f), 40, new Vector2(3.6f, 1.4f), new Vector2(3.2f, 1.1f), 2, kinematic: false);
+            jacare.minX = 375.5f;
+            jacare.maxX = 394f;
+            jacare.groundY = 0f;
+            var tetoDoJacare = Chuva(375.5f, 394f, 999f, Sp("Gerados/estalactite"), 1.8f);
+            tetoDoJacare.active = false; // só cai quando o jacaré bate na parede
+            jacare.pedras = tetoDoJacare;
             Arena(jacare, 386f, 0f, 15f, new Rect(374f, -3f, 21f, 13f), gateA, gateB,
                 new[]
                 {
@@ -304,7 +360,8 @@ namespace Iracema.EditorTools
             Fase1Builder.Platform(419.5f, 422.5f, 4.2f);
 
             var espirito = Chefe<GrandeEspiritoChefe>("Grande Espírito do Rio", 428f, 4.5f, 2.6f,
-                new Color(0.55f, 0.95f, 1f), 28, new Vector2(4.4f, 2.4f), new Vector2(3.8f, 2f), 2, kinematic: true);
+                new Color(0.55f, 0.95f, 1f), 55, new Vector2(4.4f, 2.4f), new Vector2(3.8f, 2f), 2, kinematic: true);
+            espirito.jatoTemplate = jatoModel;
             espirito.minX = 410f;
             espirito.maxX = 432.5f;
             espirito.flyY = 4.8f;
@@ -436,13 +493,137 @@ namespace Iracema.EditorTools
             }
         }
 
-        static void Piranha(float x, float height = 3.4f)
+        /// <summary>Piranha que salta da água bem alto (passa por cima das pedras).</summary>
+        static Nadador Piranha(float x, float height = 5.4f, float delay = 0f)
         {
-            var n = Mob<Nadador>("Piranha", x, WaterTop - 0.5f, Sp("Elementos/peixe"), 1.2f, new Color(1f, 0.75f, 0.7f),
+            var n = Mob<Nadador>("Piranha", x, WaterTop - 0.5f, Sp("Elementos/peixe"), 1.25f, new Color(1f, 0.6f, 0.55f),
                                  new Vector2(0.8f, 0.6f), 1);
             n.jumper = true;
             n.waterY = WaterTop;
             n.jumpHeight = height;
+            n.airTime = 1.45f;
+            n.restTime = new Vector2(0.9f + delay, 1.9f + delay);
+            n.drift = 2.2f;
+            n.maxHealth = 1;
+            n.seivaDrop = 1;
+            n.conchasDrop = 10;
+            return n;
+        }
+
+        /// <summary>Cardume: piranhas lado a lado, cada uma num ritmo e numa altura.</summary>
+        static void Cardume(float x, int count)
+        {
+            for (int i = 0; i < count; i++)
+                Piranha(x + (i - (count - 1) / 2f) * 1.1f, 4.6f + i * 0.7f, i * 0.45f);
+        }
+
+        /// <summary>Jato d'água que sobe da superfície em <paramref name="x"/>; <paramref name="delay"/> desencontra os vizinhos.</summary>
+        static Jato Jato(float x, float y, float delay, Transform parent = null)
+        {
+            var go = new GameObject("Jato d'agua") { layer = Layers.EnemyAttack };
+            go.transform.SetParent(parent != null ? parent : level);
+            go.transform.position = new Vector3(x, y, 0f);
+            var j = go.AddComponent<Jato>();
+            j.startDelay = delay;
+            j.height = 5.2f;
+            j.bubble = Sp("Gerados/bolha");
+            var col = Fase1Builder.Tiled("Coluna", Sp("Gerados/jato_coluna"), new Vector2(x, y), new Vector2(1.1f, 0.1f), 12, go.transform, 2f);
+            col.color = new Color(1f, 1f, 1f, 0.92f);
+            j.column = col;
+            j.crest = Fase1Builder.Spr("Crista", Sp("Gerados/jato_topo"), new Vector2(x, y), 13, 2.2f, go.transform).GetComponent<SpriteRenderer>();
+            var box = go.AddComponent<BoxCollider2D>();
+            box.isTrigger = true;
+            box.size = new Vector2(0.8f, 0.1f);
+            j.hurtBox = box;
+            go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
+            go.AddComponent<Hazard>().damage = 1;
+            return j;
+        }
+
+        static ChuvaDePedras Chuva(float x0, float x1, float interval, Sprite rock, float scale)
+        {
+            var c = new GameObject($"Pedras caindo {x0:0}-{x1:0}").AddComponent<ChuvaDePedras>();
+            c.transform.SetParent(level);
+            c.fromX = x0;
+            c.toX = x1;
+            c.interval = interval;
+            c.rock = rock;
+            c.rockScale = scale;
+            return c;
+        }
+
+        /// <summary>Vitória-régia que sobe e desce <paramref name="rise"/> unidades a partir de <paramref name="top"/>.</summary>
+        static void Vitoria(float x, float top, float rise, float period)
+        {
+            var go = new GameObject($"Vitoria-regia {x:0}") { layer = Layers.Ground };
+            go.transform.SetParent(level);
+            go.transform.position = new Vector3(x, top - 0.15f, 0f);
+            go.AddComponent<BoxCollider2D>().size = new Vector2(2.6f, 0.3f);
+            go.AddComponent<Rigidbody2D>();
+            Fase1Builder.Spr("Visual", Sp("Gerados/vitoria_regia"), new Vector2(x, top - 0.12f), 3, 1.8f, go.transform);
+            var m = go.AddComponent<PlataformaMovel>();
+            m.travel = new Vector2(0f, rise);
+            m.period = period;
+        }
+
+        static void AguaKill(float x0, float x1)
+        {
+            var z = Fase1Builder.Zone<AguaZone>("Agua (cair custa vida)", (x0 + x1) / 2f, WaterTop - 3.5f, x1 - x0, 2.2f);
+            z.damage = 2;
+        }
+
+        static void Ambiente(string name, Sprite sprite, float x0, float x1, float rate, Vector2 vMin, Vector2 vMax, Color color, Vector2 heights)
+        {
+            var a = new GameObject("Ambiente: " + name).AddComponent<Ambiente>();
+            a.transform.SetParent(level);
+            a.sprite = sprite;
+            a.fromX = x0;
+            a.toX = x1;
+            a.perSecond = rate;
+            a.velocityMin = vMin;
+            a.velocityMax = vMax;
+            a.color = color;
+            a.heightRange = heights;
+        }
+
+        static void Corrente(float x0, float x1, float y0, float y1, Vector2 push)
+        {
+            var go = new GameObject("Correnteza") { layer = Layers.Trigger };
+            go.transform.SetParent(level);
+            go.transform.position = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, 0f);
+            var box = go.AddComponent<BoxCollider2D>();
+            box.isTrigger = true;
+            box.size = new Vector2(x1 - x0, y1 - y0);
+            var c = go.AddComponent<Correnteza>();
+            c.push = push;
+            c.streak = Sp("Gerados/espuma");
+        }
+
+        static void Poraque(float x, float y, float range)
+        {
+            var e = Mob<Poraque>("Poraque", x, y, Sp("Gerados/poraque"), 2.2f, Color.white, new Vector2(1.3f, 0.4f), 1);
+            e.range = range;
+            e.maxHealth = 3;
+            e.seivaDrop = 2;
+            e.conchasDrop = 25;
+            var shock = new GameObject("Choque") { layer = Layers.EnemyAttack };
+            shock.transform.SetParent(e.transform, false);
+            var circle = shock.AddComponent<CircleCollider2D>();
+            circle.isTrigger = true;
+            shock.AddComponent<Hazard>().damage = 1;
+            e.shock = circle;
+            e.aura = Fase1Builder.Spr("Aura", Sp("Gerados/brilho"), new Vector2(x, y), 9, 3f, e.transform).GetComponent<SpriteRenderer>();
+        }
+
+        static void Morcego(float x, float y)
+        {
+            var n = Mob<Nadador>("Morcego", x, y, Sp("Gerados/morcego_00"), 2f, Color.white, new Vector2(0.6f, 0.4f), 1);
+            n.range = 2.5f;
+            n.speed = 2.2f;
+            n.waveAmplitude = 0.5f;
+            n.swoop = true;
+            n.swoopRange = 5.5f;
+            n.anim = new[] { Sp("Gerados/morcego_00"), Sp("Gerados/morcego_01") };
             n.maxHealth = 1;
             n.seivaDrop = 1;
             n.conchasDrop = 10;

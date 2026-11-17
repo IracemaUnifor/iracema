@@ -58,6 +58,15 @@ namespace Iracema
             StartCoroutine(Begin(p));
         }
 
+        // Ao morrer, a Iracema renasce dentro da arena (respawnPoint) e o jogo não vê uma "entrada"
+        // nova: sem isto a luta não recomeçava e a passagem ficava aberta.
+        void OnTriggerStay2D(Collider2D other)
+        {
+            if (fighting || won || boss == null || !GameInput.Enabled) return;
+            var p = other.GetComponentInParent<IracemaCombat>();
+            if (p != null && !p.IsDead) StartCoroutine(Begin(p));
+        }
+
         IEnumerator Begin(IracemaCombat p)
         {
             fighting = true;

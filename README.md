@@ -108,11 +108,16 @@ Duas cenas, cada uma com seu menu de geração (recriam a cena do zero):
 
 | Parte da travessia | O que tem |
 | --- | --- |
-| A. Pedras do rio (x 0–135) | Pedras soltas que afundam, troncos boiando, piranhas que saltam; cair na água custa 2 de vida. Chefe: **Criatura do Rio** (q19) na poça entre pedras |
+| A. Pedras do rio (x 0–135) | Pedras soltas, troncos, **cardumes de piranhas** saltando alto, **jatos d'água** (borbulham antes), **barranco desmoronando** (sombra avisa), **vitórias-régias** que sobem e descem; cair na água custa 2 de vida |
+| Chefe: Criatura do Rio (30 de vida) | Surge num lado da poça (acerte das plataformas rentes à água). Fase 2: jatos sob as plataformas e leque de 5. Fase 3: chama piranhas e salta mais |
 | Redemoinho | Quadros 22 e 22_1 levam ao fundo do rio |
-| B. Fundo do rio (x 195–272) | Nado: Espaço / Z dá braçadas também no meio da água, ↓ mergulha. Peixes e águas-vivas. Quadros 22_2 a 23_5 (Espírito do Rio), ganha a tocha |
-| C. Caverna do templo (x 295–404) | Cobras, pedras que cedem, chefe **Jacaré Gigante** (q24); quadros 24_1 a 24_3 e o **amuleto** (K: intangível, 5 Seiva) |
-| D. Cachoeira (x 404–445) | Quadros 24_4 a 24_6 e o chefe **Grande Espírito do Rio** (fala na metade da vida); final 24_7 a 25_2 |
+| B. Fundo do rio (x 195–272) | Nado (Espaço / Z braçada, ↓ mergulha), **correntezas** que empurram, **poraquês** que dão choque em volta, túnel com ouriços; quadros 22_2 a 23_5 e a tocha |
+| C. Caverna do templo (x 295–404) | **Estalactites caindo**, **morcegos que mergulham**, cobras, pedras que cedem |
+| Chefe: Jacaré Gigante (40) | Bote pelo chão; batendo na parede derruba estalactites e fica tonto. Fase 2: salto com ondas de choque (pule!). Fase 3: dois botes seguidos |
+| Amuleto | Quadros 24_1 a 24_3 (K: intangível, 5 Seiva) |
+| Chefe: Grande Espírito do Rio (55) | Rajada, chuva e rasante, com rastro de luz. Fase 2: gêiseres sob a Iracema. Fase 3: anéis de orbes em espiral. Fala na metade da vida; final 24_7 a 25_2 |
+
+As fases dos chefes mudam com a vida: até 2/3, até 1/3 e o fim.
 
 Scripts em `Scripts/Rio` (canoa) e `Scripts/Rio/Travessia` (plataformas, nado, inimigos e chefes).
 As falas dos vilões são as do Documento de Narrativas. A arte vem do Drive (`Art/Fase2`: quadros e trechos do rio);
