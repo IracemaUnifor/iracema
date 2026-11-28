@@ -6,6 +6,9 @@ namespace Iracema
     /// Camada de fundo com efeito parallax: anda uma fração do movimento da câmera
     /// (0 = presa ao mundo, 1 = presa à câmera). Camadas mais distantes usam fator maior.
     /// </summary>
+    // Roda depois da CameraFollow (ordem 0): antes, metade dos quadros usava a posição da câmera do
+    // quadro anterior e o fundo "tremia"/escorregava em relação ao cenário.
+    [DefaultExecutionOrder(100)]
     public class Parallax : MonoBehaviour
     {
         [Range(0f, 1f)] public float factorX = 0.5f;

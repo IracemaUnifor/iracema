@@ -20,6 +20,9 @@ namespace Iracema
         /// <summary>Sprites usados pelas recompensas que os inimigos soltam (definidos pela fase).</summary>
         public static Sprite SeivaSprite, ConchaSprite;
 
+        /// <summary>Escala dos itens pequenos gerados (Seiva, fruto, concha) e das subarmas no chão.</summary>
+        public const float ItemScale = 1.3f, SubweaponScale = 1.8f;
+
         Vector3 start;
         float phase;
         float armDelay;
@@ -61,8 +64,9 @@ namespace Iracema
         /// <summary>Solta Seiva e conchas que pulam para os lados (inimigos e quebráveis).</summary>
         public static void SpawnDrops(Vector3 at, int seiva, int conchas)
         {
-            for (int i = 0; i < seiva; i++) Drop(at, PickupKind.Seiva, 1, SeivaSprite, 2f);
-            if (conchas > 0) Drop(at, PickupKind.Concha, conchas, ConchaSprite, 2f);
+            // escala 1,3 (sprites de 32 px/unidade): Seiva/concha com ~0,5 m, bem visíveis ao lado da Iracema (~1,6 m)
+            for (int i = 0; i < seiva; i++) Drop(at, PickupKind.Seiva, 1, SeivaSprite, ItemScale);
+            if (conchas > 0) Drop(at, PickupKind.Concha, conchas, ConchaSprite, ItemScale);
         }
 
         static void Drop(Vector3 at, PickupKind kind, int amount, Sprite sprite, float scale)

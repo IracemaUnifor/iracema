@@ -13,7 +13,9 @@ namespace Iracema
         public int damage = 1;
         public float duration = 2.6f;
         public float tick = 0.45f;
-        public Vector2 area = new Vector2(1.8f, 1.2f);
+        public Vector2 area = new Vector2(2.6f, 1.1f);
+        [Tooltip("Tempo para o fogo se espalhar do centro para as laterais.")]
+        public float spread = 0.18f;
 
         readonly List<SpriteRenderer> flames = new List<SpriteRenderer>();
         readonly HashSet<IDamageable> hitThisTick = new HashSet<IDamageable>();
@@ -30,7 +32,8 @@ namespace Iracema
             go.transform.position = new Vector3(at.x, ground.point.y, 0f);
             var f = go.AddComponent<Fogo>();
             f.frames = frames;
-            foreach (float x in new[] { -0.55f, 0f, 0.55f })
+            // centro primeiro, depois as laterais: o fogo "espalha" pelo chão como a água benta
+            foreach (float x in new[] { 0f, -0.55f, 0.55f, -1.1f, 1.1f })
             {
                 var child = new GameObject("Chama");
                 child.transform.SetParent(go.transform, false);
@@ -46,13 +49,16 @@ namespace Iracema
         void Update()
         {
             t += Time.deltaTime;
-            float life = Mathf.Clamp01(Mathf.Min(t / 0.15f, (duration - t) / 0.4f)); // cresce e apaga
             for (int i = 0; i < flames.Count; i++)
             {
                 var sr = flames[i];
+                // cada chama nasce um pouco depois (espalhando) e todas apagam juntas
+                float born = (i == 0 ? 0f : i <= 2 ? 0.5f : 1f) * spread;
+                float life = Mathf.Clamp01(Mathf.Min((t - born) / 0.12f, (duration - t) / 0.4f));
                 sr.sprite = frames[((int)(t * 10f) + i) % frames.Length];
-                float h = (i == 1 ? 2.6f : 2f) * life * (1f + Mathf.Sin(t * 18f + i * 2f) * 0.08f);
-                sr.transform.localScale = new Vector3(2.2f, h, 1f);
+                // altura: ~1,1 m no centro, menor nas pontas (a Iracema tem ~1,6 m)
+                float h = (i == 0 ? 2.3f : i <= 2 ? 1.95f : 1.5f) * life * (1f + Mathf.Sin(t * 18f + i * 2f) * 0.08f);
+                sr.transform.localScale = new Vector3(2.1f, h, 1f);
                 // sprite com pivô no centro: sobe metade da altura para a base ficar no chão
                 sr.transform.localPosition = new Vector3(sr.transform.localPosition.x, sr.sprite.bounds.extents.y * h, 0f);
             }

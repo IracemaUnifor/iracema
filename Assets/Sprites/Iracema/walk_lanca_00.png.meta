@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.5, y: 0.012121212}
+  spritePivot: {x: 0.5, y: 0.05}
   spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -105,12 +105,12 @@ TextureImporter:
       name: walk_lanca_00_0
       rect:
         serializedVersion: 2
-        x: 21
+        x: 0
         y: 0
-        width: 75
-        height: 162
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        width: 360
+        height: 240
+      alignment: 9
+      pivot: {x: 0.5, y: 0.05}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
