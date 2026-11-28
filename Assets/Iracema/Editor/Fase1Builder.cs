@@ -127,10 +127,13 @@ namespace Iracema.EditorTools
 
                 imp.textureType = TextureImporterType.Sprite;
                 imp.spriteImportMode = SpriteImportMode.Single;
-                imp.spritePixelsPerUnit = generated ? 32 : 100;
+                // fundos (parallax): versão 4× maior com filtro suave; antes ficavam bem pixelados ampliados 4,6×
+                bool fundo = folder == "Fundos";
+                imp.spritePixelsPerUnit = generated ? 32 : fundo ? 400 : 100;
+                if (fundo) imp.maxTextureSize = 4096;
                 imp.mipmapEnabled = false;
                 imp.alphaIsTransparency = true;
-                imp.filterMode = FilterMode.Point;
+                imp.filterMode = fundo ? FilterMode.Bilinear : FilterMode.Point;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
                 imp.wrapMode = tiled ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 var s = new TextureImporterSettings();
@@ -289,6 +292,11 @@ namespace Iracema.EditorTools
             combat.torchSprite = Sp("Gerados/tocha");
             combat.fireFrames = Frames("Gerados/fogo", 2);
             combat.torchToss = new Vector2(2.4f, 3.4f);
+            // golpe de lança mais alto: pega cobras e bichos baixos (antes só acertava de 0,75 a 1,45 m do chão)
+            combat.spearBox = new Vector2(1.8f, 1.3f);
+            combat.spearForward = 1f;
+            combat.spearHeight = 0.95f;
+            combat.crouchSpearHeight = 0.5f;
             return combat;
         }
 
@@ -730,7 +738,7 @@ namespace Iracema.EditorTools
         {
             // escala 0,55: levantada a cobra tem ~0,85 m (antes 1,2 m, quase a altura da Iracema)
             var c = Enemy<Cobra>(spitter ? "Cobra Cuspideira" : "Cobra", x, y, "Inimigos/cobra_00", 0.55f,
-                                 new Vector2(0.6f, 0.8f), 1, new Vector2(0.55f, 0.66f));
+                                 new Vector2(0.9f, 1f), 1, new Vector2(0.55f, 0.66f)); // corpo (alvo) maior que o contato
             c.frames = Frames("Inimigos/cobra", 8);
             c.maxHealth = 2;
             c.patrolRange = range;

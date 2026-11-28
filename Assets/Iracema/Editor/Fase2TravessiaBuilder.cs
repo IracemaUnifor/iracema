@@ -559,7 +559,12 @@ namespace Iracema.EditorTools
             var go = new GameObject($"Vitoria-regia {x:0}") { layer = Layers.Ground };
             go.transform.SetParent(level);
             go.transform.position = new Vector3(x, top - 0.15f, 0f);
-            go.AddComponent<BoxCollider2D>().size = new Vector2(2.6f, 0.3f);
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(2.6f, 0.3f);
+            box.usedByEffector = true; // mão única: sobe por baixo e pelas bordas sem enganchar nem bater a cabeça
+            var eff = go.AddComponent<PlatformEffector2D>();
+            eff.useOneWay = true;
+            eff.surfaceArc = 160f;
             go.AddComponent<Rigidbody2D>();
             // folha de 12 px (×1,8 a 32 px/u = 0,68 m) com o centro 0,3 abaixo do topo: a borda de cima fica onde os pés pisam
             Fase1Builder.Spr("Visual", Sp("Gerados/vitoria_regia"), new Vector2(x, top - 0.3f), 3, 1.8f, go.transform);
@@ -666,7 +671,11 @@ namespace Iracema.EditorTools
             var rb = e.GetComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Kinematic;
             rb.gravityScale = 0f;
-            e.GetComponent<BoxCollider2D>().offset = Vector2.zero;
+            // Área para ACERTAR o bicho bem maior que o desenho (mín. 0,9 m): os pequenos eram difíceis de atingir.
+            // O contato que machuca a Iracema (Hazard) continua do tamanho do corpo.
+            var hitBody = e.GetComponent<BoxCollider2D>();
+            hitBody.offset = Vector2.zero;
+            hitBody.size = Vector2.Max(size * 1.5f, new Vector2(0.9f, 0.9f));
             foreach (var h in e.GetComponentsInChildren<Hazard>()) h.GetComponent<BoxCollider2D>().offset = Vector2.zero;
             return e;
         }

@@ -137,10 +137,13 @@ namespace Iracema.EditorTools
                 bool center = tile || p.Contains("06_fundos") || p.Contains("01_tiles_agua");
                 imp.textureType = TextureImporterType.Sprite;
                 imp.spriteImportMode = SpriteImportMode.Single;
-                imp.spritePixelsPerUnit = 100;
+                // fundos pintados: versão 4× maior com filtro suave (antes ficavam bem pixelados na tela cheia)
+                bool fundo = p.Contains("06_fundos");
+                imp.spritePixelsPerUnit = fundo ? 400 : 100;
+                if (fundo) imp.maxTextureSize = 4096;
                 imp.mipmapEnabled = false;
                 imp.alphaIsTransparency = true;
-                imp.filterMode = FilterMode.Point;
+                imp.filterMode = fundo ? FilterMode.Bilinear : FilterMode.Point;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
                 imp.wrapMode = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 var s = new TextureImporterSettings();
@@ -360,8 +363,14 @@ namespace Iracema.EditorTools
             float h = top != null ? top.bounds.size.y : 0.38f;
             var sr = Fase1Builder.Tiled("Agua", top, new Vector2((x0 + x1) / 2f, WaterTop - h / 2f), new Vector2(x1 - x0, h), 8, level);
             sr.color = new Color(1f, 1f, 1f, 0.95f);
-            Fase1Builder.Tiled("Agua funda", T5("agua_fundo"), new Vector2((x0 + x1) / 2f, (WaterTop - h + -8f) / 2f),
-                               new Vector2(x1 - x0, WaterTop - h + 8f), 8, level).color = new Color(1f, 1f, 1f, 0.97f);
+            // água funda: uma cor sólida esticada (antes eram milhares de ladrilhos de 0,32 m num Tiled)
+            var deep = T5("agua_fundo");
+            if (deep != null)
+            {
+                var fundo = Fase1Builder.Spr("Agua funda", deep, new Vector2((x0 + x1) / 2f, (WaterTop - h + -8f) / 2f), 8);
+                fundo.transform.localScale = new Vector3((x1 - x0) / deep.bounds.size.x, (WaterTop - h + 8f) / deep.bounds.size.y, 1f);
+                fundo.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 0.97f);
+            }
             var z = Fase1Builder.Zone<AguaZone>("Agua (cair custa vida)", (x0 + x1) / 2f, WaterTop - 2.6f, x1 - x0, 2f);
             z.damage = 2;
         }
@@ -397,7 +406,12 @@ namespace Iracema.EditorTools
             var go = new GameObject($"Vitoria-regia {x:0}") { layer = Layers.Ground };
             go.transform.SetParent(level);
             go.transform.position = new Vector3(x, top - 0.12f, 0f);
-            go.AddComponent<BoxCollider2D>().size = new Vector2(1.5f, 0.24f);
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.5f, 0.24f);
+            box.usedByEffector = true; // mão única: sobe por baixo e pelas bordas sem enganchar nem bater a cabeça
+            var eff = go.AddComponent<PlatformEffector2D>();
+            eff.useOneWay = true;
+            eff.surfaceArc = 160f;
             go.AddComponent<Rigidbody2D>();
             // desenho com pivô embaixo (0,75 m de altura): a superfície da folha fica no topo do colisor
             var vis = Fase1Builder.Spr("Visual", L(165), new Vector2(x, top - 0.6f), 9, 2.6f, go.transform);
@@ -535,7 +549,11 @@ namespace Iracema.EditorTools
             var rb = e.GetComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Kinematic;
             rb.gravityScale = 0f;
-            e.GetComponent<BoxCollider2D>().offset = Vector2.zero;
+            // Área para ACERTAR o bicho bem maior que o desenho (mín. 0,9 m): os pequenos eram difíceis de atingir.
+            // O contato que machuca a Iracema (Hazard) continua do tamanho do corpo.
+            var hitBody = e.GetComponent<BoxCollider2D>();
+            hitBody.offset = Vector2.zero;
+            hitBody.size = Vector2.Max(size * 1.5f, new Vector2(0.9f, 0.9f));
             foreach (var h in e.GetComponentsInChildren<Hazard>()) h.GetComponent<BoxCollider2D>().offset = Vector2.zero;
             return e;
         }
