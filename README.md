@@ -23,7 +23,8 @@ Jogo de ação e plataforma 2D no estilo *Classicvania*, desenvolvido para a dis
 | Movimentação da Iracema (andar, pular, agachar, lança) | ✅ Concluído |
 | Fase 1 — A Mata (começo, meio e fim + Onça da Mata) | ✅ Jogável; diálogos da Onça provisórios |
 | Fase 2 — O Rio | ⏳ Cartela provisória (o fim da Fase 1 já leva até ela) |
-| Fases 3 a 5 e conclusão | ⏳ A fazer |
+| Fases 3 e 4 e conclusão | ⏳ A fazer |
+| Fase 5 — A Lagoa (margem, trapiche, ilha, Espírito da Lagoa) | ✅ Jogável (gerada pelo menu); falas provisórias |
 
 ## Como abrir o projeto
 
@@ -62,10 +63,11 @@ O mouse também funciona nos menus.
 | Ação | Teclado | Controle |
 | --- | --- | --- |
 | Andar | ← → / A D | Analógico / direcional |
-| Correr | Toque duplo na direção (ou Shift) e segure | Toque duplo no direcional |
+| Correr | Toque duplo na direção (ou Shift) e segure | Toque duplo no direcional (ou RT) |
+| Dash para frente (~3,5 m, invulnerável durante e logo depois) | Apertar Shift — segurando, emenda na corrida | RT ou B |
 | Pular (segure para ir mais alto) | Espaço / Z | A |
 | Agachar | ↓ / S | ↓ |
-| Lança | J / W / C | X |
+| Lança (aperte até 3x seguidas: estocada → cabo em arco para cima → lança para baixo, dano dobrado) | J / W / C | X |
 | Subarma equipada (gasta Seiva) | K / L | Y |
 | Trocar de subarma | Tab (próxima) / 1, 2, 3 (direto) | RB / LB |
 | Pausa | Esc / P / Enter | Start |
@@ -122,6 +124,20 @@ As fases dos chefes mudam com a vida: até 2/3, até 1/3 e o fim.
 Scripts em `Scripts/Rio` (canoa) e `Scripts/Rio/Travessia` (plataformas, nado, inimigos e chefes).
 As falas dos vilões são as do Documento de Narrativas. A arte vem do Drive (`Art/Fase2`: quadros e trechos do rio);
 pedras, água, canoa vista de cima, água-viva e redemoinho foram gerados.
+
+## Fase 5 — A Lagoa
+
+**Iracema → Gerar Fase 5 (Lagoa)** → `Fase5_Lagoa` (recria a cena do zero). Noite de lua, tileset noturno
+(`Art/Fase5/Tiles`) e a arte de `Assets/Sprites/Fases/lagoa_sprites_unity`.
+
+| Parte | x | O que tem |
+| --- | --- | --- |
+| A. A margem | 0–58 | Poças com vitórias-régias, cobras, garças em rasante, piranhas, lanternas (Seiva) |
+| B. O trapiche | 58–120 | Píeres, tábuas podres que afundam, jatos d'água, vitória-régia que vai e volta, vão longo (correr + dash) |
+| C. A ilha dos vaga-lumes | 120–150 | Cobras cuspideiras, garças, a lembrança de Moacir |
+| D. O coração da lagoa | 150–191 | Chefe final **Espírito da Lagoa** (60 de vida, comportamento do Grande Espírito do Rio) e o fim da jornada |
+
+As falas da Fase 5 (`Fase5Builder.cs`) são provisórias: troquem pelas do Documento de Narrativas.
 
 ## Fluxo das telas
 

@@ -4,10 +4,10 @@ using UnityEngine.InputSystem;
 namespace Iracema
 {
     /// <summary>
-    /// Movimentação da Iracema: andar, pular, agachar e atacar (lança).
+    /// Movimentação da Iracema: andar, pular, agachar, atacar (lança) e dash.
     /// Teclado: ←/→ ou A/D anda (toque duplo corre), Espaço/Z pula (segurar = mais alto), ↓/S agacha,
-    /// J/W/C ataca (X fica livre: é "Voltar" nos menus).
-    /// Controle: analógico/direcional anda e agacha, A (Sul) pula, X (Oeste) ataca.
+    /// J/W/C ataca (X fica livre: é "Voltar" nos menus), Shift faz o dash para frente.
+    /// Controle: analógico/direcional anda e agacha, A (Sul) pula, X (Oeste) ataca, RT ou B (Leste) dash.
     /// As animações são tocadas por nome direto no Animator (sem transições no controller).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D), typeof(Animator))]
@@ -23,6 +23,13 @@ namespace Iracema
         [Tooltip("Enquanto segura o pulo (até este tempo), a gravidade cai pela metade: pulo um pouco mais alto.")]
         [SerializeField] float jumpHoldTime = 0.18f;
         [SerializeField, Range(0.2f, 1f)] float jumpHoldGravity = 0.5f;
+        [Header("Dash (aperta Shift / RT ou B; segurando, continua correndo)")]
+        [SerializeField] float velocidadeDash = 11f;
+        [SerializeField] float duracaoDash = 0.32f;
+        [SerializeField] float recargaDash = 0.3f;
+        [Tooltip("Iframes: o dash inteiro é invulnerável e mais este tempo depois que ele acaba.")]
+        [SerializeField] float protecaoAposDash = 0.3f;
+        [SerializeField] float ghostInterval = 0.035f;
         [Tooltip("Fração da altura do colisor enquanto agachada.")]
         [SerializeField, Range(0.3f, 1f)] float crouchHeight = 0.6f;
 
@@ -32,6 +39,11 @@ namespace Iracema
         static readonly int Jump = Animator.StringToHash("Pulando_Iracema");
         static readonly int Crouch = Animator.StringToHash("Agachando_Iracema");
         static readonly int Attack = Animator.StringToHash("Ataque_Lanca_Iracema");
+        /// <summary>Criado pelo menu "Iracema > Gerar Fase…" (quadros run_lanca); sem ele usa a corrida.</summary>
+        public static readonly int DashState = Animator.StringToHash("Dash_Iracema");
+        /// <summary>Combo da lança: golpe 1 = Ataque_Lanca, 2 = cabo da lança em arco para cima, 3 = lança para baixo.</summary>
+        public static readonly int Combo2State = Animator.StringToHash("Combo2_Iracema");
+        public static readonly int Combo3State = Animator.StringToHash("Combo3_Iracema");
 
         Rigidbody2D rb;
         CapsuleCollider2D col;
@@ -47,8 +59,17 @@ namespace Iracema
         bool wasMoving, tapRun;
         float lastTapTime = -1f, jumpHeld, baseGravity;
         int current;
+        bool dashing, airDashUsed, dashMomentum;
+        float dashLeft, dashCd, ghostT;
+        int dashDir = 1;
+        IracemaCombat combat;
+        int comboStep;
+        bool comboQueued;
 
         public bool Grounded => grounded;
+        /// <summary>0, 1 ou 2: qual golpe do combo está saindo.</summary>
+        public int ComboStep => comboStep;
+        public bool Dashing => dashing;
         public bool Crouching => crouching;
         public bool Attacking => attacking;
         public bool Running => running;
@@ -75,6 +96,9 @@ namespace Iracema
         {
             attacking = false;
             running = tapRun = false;
+            dashing = dashMomentum = false;
+            comboStep = 0;
+            comboQueued = false;
             if (rb != null && baseGravity > 0f) rb.gravityScale = baseGravity;
             current = 0;
             anim.speed = 1f;
@@ -87,6 +111,7 @@ namespace Iracema
             col = GetComponent<CapsuleCollider2D>();
             anim = GetComponent<Animator>();
             sr = GetComponent<SpriteRenderer>();
+            combat = GetComponent<IracemaCombat>();
             rb.freezeRotation = true;
             // Sem atrito: não gruda em paredes nem perde velocidade no chão.
             col.sharedMaterial = new PhysicsMaterial2D("Iracema") { friction = 0f };
@@ -116,12 +141,16 @@ namespace Iracema
             bool attackPressed = (kb != null && (kb.jKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame
                                                  || kb.cKey.wasPressedThisFrame))
                                  || (pad != null && pad.buttonWest.wasPressedThisFrame);
+            bool dashPressed = (kb != null && (kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame))
+                               || (pad != null && (pad.rightTrigger.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame));
             // Diálogos, pausa e transições desligam a entrada (GameInput.Enabled).
-            if (!GameInput.Enabled) { moveX = 0f; down = jumpPressed = jumpHeldNow = attackPressed = false; }
+            if (!GameInput.Enabled) { moveX = 0f; down = jumpPressed = jumpHeldNow = attackPressed = dashPressed = false; }
 
-            // Correr: segundo toque na mesma direção logo depois do primeiro (ou Shift segurado); para ao soltar ou virar.
+            // Correr: segundo toque na mesma direção logo depois do primeiro, ou Shift segurado
+            // (apertar o Shift dá o dash; continuar segurando emenda na corrida). Para ao soltar ou virar.
             int dir = moveX > 0f ? 1 : moveX < 0f ? -1 : 0;
-            bool shift = GameInput.Enabled && kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+            bool shift = GameInput.Enabled && ((kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))
+                                               || (pad != null && pad.rightTrigger.isPressed));
             if (dir == 0) tapRun = false;
             else if (dir != lastTapDir || !wasMoving)
             {
@@ -134,15 +163,58 @@ namespace Iracema
 
             // Cast curto para baixo: não depende do contato da física, que some por um frame quando o colisor muda de tamanho.
             grounded = rb.linearVelocity.y <= 0.01f && rb.Cast(Vector2.down, groundFilter, groundHits, 0.05f) > 0;
+            if (grounded) { airDashUsed = false; if (!dashing) dashMomentum = false; }
+            dashCd -= Time.deltaTime;
+
+            // ---- Dash: impulso reto para frente, sem gravidade, com iframes no começo.
+            if (dashing)
+            {
+                dashLeft -= Time.deltaTime;
+                ghostT -= Time.deltaTime;
+                if (ghostT <= 0f) { ghostT = ghostInterval; DashGhost.Spawn(sr); }
+                if (jumpPressed && grounded)
+                {
+                    // dash-pulo: o pulo mantém a velocidade do dash até tocar o chão
+                    EndDash();
+                    dashMomentum = true;
+                    rb.linearVelocity = new Vector2(dashDir * velocidadeDash, jumpSpeed);
+                    grounded = false;
+                    jumpHeld = 0f;
+                }
+                else if (attackPressed) { EndDash(); StartAttack(); return; }
+                else if (dashLeft <= 0f) EndDash();
+                else { Play(anim.HasState(0, DashState) ? DashState : Run); return; }
+            }
+            bool canCancelAttack = attacking && IsAttackState(current) && AttackTime() >= 0.55f;
+            if (dashPressed && !Swimming && dashCd <= 0f && (!attacking || canCancelAttack) && (grounded || !airDashUsed))
+            {
+                StartDash();
+                return;
+            }
             SetCrouch(grounded && down && !attacking);
 
-            if (attacking && current == Attack && anim.GetCurrentAnimatorStateInfo(0).normalizedTime >= 1f)
-                attacking = false;
-            if (attackPressed && !attacking)
+            // Combo: apertar de novo durante um golpe guarda o próximo; ele sai quando o atual passa do
+            // ponto de encadear. Sem novo toque, o golpe termina e o combo recomeça do golpe 1.
+            if (attacking && IsAttackState(current))
             {
-                attacking = true;
-                Play(Attack, true);
+                float nt = AttackTime();
+                if (attackPressed && comboStep < 2 && nt > 0.12f) comboQueued = true;
+                int next = comboStep == 0 ? Combo2State : Combo3State;
+                float chainAt = comboStep == 0 ? 0.6f : 0.68f;
+                if (comboQueued && comboStep < 2 && nt >= chainAt && anim.HasState(0, next))
+                {
+                    comboStep++;
+                    comboQueued = false;
+                    Play(next, true);
+                }
+                else if (nt >= 1f)
+                {
+                    attacking = false;
+                    comboStep = 0;
+                    comboQueued = false;
+                }
             }
+            if (attackPressed && !attacking) StartAttack();
 
             if (Swimming)
             {
@@ -176,12 +248,61 @@ namespace Iracema
             Animate();
         }
 
+        void StartAttack()
+        {
+            attacking = true;
+            comboStep = 0;
+            comboQueued = false;
+            Play(Attack, true);
+        }
+
+        static bool IsAttackState(int s) => s == Attack || s == Combo2State || s == Combo3State;
+
+        /// <summary>Tempo normalizado do golpe atual (0 se o Animator ainda não trocou de estado).</summary>
+        float AttackTime()
+        {
+            var info = anim.GetCurrentAnimatorStateInfo(0);
+            return info.shortNameHash == current ? info.normalizedTime : 0f;
+        }
+
+        void StartDash()
+        {
+            attacking = false;
+            SetCrouch(false);
+            if (moveX != 0f) sr.flipX = moveX < 0f;
+            dashDir = Facing;
+            dashing = true;
+            dashLeft = duracaoDash;
+            dashCd = duracaoDash + recargaDash;
+            ghostT = 0f;
+            if (!grounded) airDashUsed = true;
+            rb.gravityScale = 0f;
+            rb.linearVelocity = new Vector2(dashDir * velocidadeDash, 0f);
+            if (combat != null) combat.DashGuard(duracaoDash + protecaoAposDash);
+            AudioManager.Play(Sfx.Jump);
+            Play(anim.HasState(0, DashState) ? DashState : Run, true);
+        }
+
+        void EndDash()
+        {
+            dashing = false;
+            rb.gravityScale = baseGravity;
+            // freia: sai do dash na velocidade de corrida, não para seco
+            rb.linearVelocity = new Vector2(dashDir * runSpeed, rb.linearVelocity.y);
+        }
+
         void FixedUpdate()
         {
             if (Locked) return;
+            if (dashing)
+            {
+                rb.linearVelocity = new Vector2(dashDir * velocidadeDash, 0f);
+                return;
+            }
             // Ataque no chão e agachada travam o passo; no ar mantém o controle horizontal.
             bool locked = crouching || (attacking && grounded);
-            rb.linearVelocity = new Vector2(locked ? 0f : moveX * (running ? runSpeed : walkSpeed), rb.linearVelocity.y);
+            float speed = dashMomentum ? velocidadeDash : running ? runSpeed : walkSpeed;
+            rb.linearVelocity = new Vector2(locked ? 0f : moveX * speed, rb.linearVelocity.y);
         }
 
         void Animate()

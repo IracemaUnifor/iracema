@@ -52,6 +52,7 @@ namespace Iracema.EditorTools
             ConfigureArt();
             FixIracemaPivots();
             EnsureBowState();
+            EnsureDashState();
             font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
 
             var scene = File.Exists(ScenePath)
@@ -70,6 +71,8 @@ namespace Iracema.EditorTools
             }
 
             level = new GameObject("Fase1").transform;
+            grounds.Clear();
+            TileRoot = Art + "/Tiles";
             if (player == null) player = CreatePlayer();
             if (cam == null) cam = CreateCamera();
 
@@ -109,7 +112,7 @@ namespace Iracema.EditorTools
             tagManager.ApplyModifiedProperties();
         }
 
-        static void ConfigureArt()
+        internal static void ConfigureArt()
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             foreach (var path in Directory.GetFiles(Art, "*.png", SearchOption.AllDirectories))
@@ -207,6 +210,35 @@ namespace Iracema.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>Acrescenta o estado "Dash_Iracema" (inclinada da corrida com lança, em loop) ao Animator.</summary>
+        internal static void EnsureDashState()
+        {
+            var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerControllerPath);
+            if (ac == null) return;
+            foreach (var st in ac.layers[0].stateMachine.states)
+                if (st.state.name == "Dash_Iracema") return;
+            const string path = "Assets/Sprites/Animations/Dash_Iracema.anim";
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip == null)
+            {
+                clip = new AnimationClip { frameRate = 14f, name = "Dash_Iracema" };
+                var keys = new List<ObjectReferenceKeyframe>();
+                foreach (var n in new[] { "run_lanca_03", "run_lanca_07", "run_lanca_03" })
+                {
+                    var sp = IracemaFrame(n);
+                    if (sp != null) keys.Add(new ObjectReferenceKeyframe { time = keys.Count / 14f, value = sp });
+                }
+                AnimationUtility.SetObjectReferenceCurve(clip,
+                    EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"), keys.ToArray());
+                var settings = AnimationUtility.GetAnimationClipSettings(clip);
+                settings.loopTime = true;
+                AnimationUtility.SetAnimationClipSettings(clip, settings);
+                AssetDatabase.CreateAsset(clip, path);
+            }
+            ac.AddMotion(clip, 0);
+            AssetDatabase.SaveAssets();
+        }
+
         internal static Sprite[] Frames(string prefix, int count)
         {
             var list = new Sprite[count];
@@ -256,6 +288,7 @@ namespace Iracema.EditorTools
             combat.knifeSprite = Sp("Gerados/faca");
             combat.torchSprite = Sp("Gerados/tocha");
             combat.fireFrames = Frames("Gerados/fogo", 2);
+            combat.torchToss = new Vector2(2.4f, 3.4f);
             return combat;
         }
 
@@ -339,7 +372,7 @@ namespace Iracema.EditorTools
 
             // buraco largo: só passa correndo
             // 3 m: andando passa segurando o pulo; correndo passa com folga
-            Hint(61.5f, 66.5f, "BURACO LARGO! SEGURE O PULO OU CORRA (TOQUE DUPLO → OU SHIFT)", always: true);
+            Hint(61.5f, 66.5f, "BURACO LARGO! SEGURE O PULO, OU CORRA E USE O DASH (SHIFT)", always: true);
             Ground(69.5f, 92f, 0f);
             CheckpointAt(71.5f, 0f);
             Thorns(74f, 77f, 0f);
@@ -486,11 +519,59 @@ namespace Iracema.EditorTools
             col.size = new Vector2(w, top - bottom);
 
             const float topH = 1.29f;
-            Tiled("Superficie", Sp("Tiles/chao_topo"), new Vector2((x0 + x1) / 2f, top + 0.25f - topH / 2f),
+            Tiled("Superficie", TSp("chao_topo"), new Vector2((x0 + x1) / 2f, top + 0.25f - topH / 2f),
                   new Vector2(w, topH), 0, go.transform);
             float fillTop = top + 0.25f - topH + 0.02f;
-            Tiled("Terra", Sp("Tiles/chao_terra"), new Vector2((x0 + x1) / 2f, (fillTop + bottom) / 2f),
+            Tiled("Terra", TSp("chao_terra"), new Vector2((x0 + x1) / 2f, (fillTop + bottom) / 2f),
                   new Vector2(w, fillTop - bottom), -1, go.transform);
+
+            // Bordas: quina de grama arredondada + lateral de pedra com contorno. Onde dois blocos
+            // se encostam, a borda do mais baixo some (fica escondida pelo degrau) e, na mesma
+            // altura, as duas somem (o chão continua sem emenda).
+            var seg = new GroundSeg { x0 = x0, x1 = x1, top = top };
+            seg.left = Edge(go.transform, x0, top, fillTop, bottom, true);
+            seg.right = Edge(go.transform, x1, top, fillTop, bottom, false);
+            foreach (var g in grounds)
+            {
+                if (Mathf.Abs(g.x1 - x0) < 0.05f) Join(g, true, seg, false);
+                if (Mathf.Abs(g.x0 - x1) < 0.05f) Join(seg, true, g, false);
+            }
+            grounds.Add(seg);
+        }
+
+        class GroundSeg { public float x0, x1, top; public GameObject left, right; }
+        static readonly List<GroundSeg> grounds = new List<GroundSeg>();
+
+        /// <summary>Bloco <paramref name="a"/> (lado direito) encosta no bloco <paramref name="b"/> (lado esquerdo).</summary>
+        static void Join(GroundSeg a, bool aRight, GroundSeg b, bool bLeftUnused)
+        {
+            if (a.top <= b.top + 0.01f && a.right != null) Object.DestroyImmediate(a.right);
+            if (b.top <= a.top + 0.01f && b.left != null) Object.DestroyImmediate(b.left);
+        }
+
+        static Sprite SpOpt(string rel) => AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{rel}.png");
+
+        /// <summary>Pasta do tileset usado por Ground/Platform/Wall (a Fase 5 troca pelo da lagoa).</summary>
+        internal static string TileRoot = Art + "/Tiles";
+        static Sprite TSpOpt(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"{TileRoot}/{name}.png");
+        static Sprite TSp(string name)
+        {
+            var s = TSpOpt(name);
+            if (s == null) Debug.LogError($"[Iracema] Tile não encontrado: {TileRoot}/{name}.png");
+            return s;
+        }
+
+        static GameObject Edge(Transform parent, float x, float top, float fillTop, float bottom, bool left)
+        {
+            var cap = TSpOpt(left ? "chao_borda_esq" : "chao_borda_dir");
+            var side = TSpOpt(left ? "terra_borda_esq" : "terra_borda_dir");
+            if (cap == null || side == null) return null;
+            var root = new GameObject(left ? "Borda esquerda" : "Borda direita");
+            root.transform.SetParent(parent);
+            float w = cap.bounds.size.x, cx = left ? x + w / 2f : x - w / 2f;
+            Tiled("Lateral", side, new Vector2(cx, (fillTop + bottom) / 2f), new Vector2(w, fillTop - bottom), 1, root.transform);
+            Spr("Quina", cap, new Vector2(cx, top + 0.25f - cap.bounds.size.y / 2f), 1, 1f, root.transform);
+            return root;
         }
 
         internal static GameObject Wall(float x0, float x1, float bottom, float height)
@@ -499,7 +580,8 @@ namespace Iracema.EditorTools
             go.transform.SetParent(level);
             go.transform.position = new Vector3((x0 + x1) / 2f, bottom + height / 2f, 0f);
             go.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, height);
-            Tiled("Rocha", Sp("Tiles/chao_terra"), go.transform.position, new Vector2(x1 - x0, height), 1, go.transform);
+            Tiled("Rocha", TSpOpt("parede_rocha") ?? TSp("chao_terra"), go.transform.position,
+                  new Vector2(x1 - x0, height), 1, go.transform);
             return go;
         }
 
@@ -516,8 +598,17 @@ namespace Iracema.EditorTools
             eff.useOneWay = true;
             eff.surfaceArc = 160f;
             const float h = 0.69f;
-            Tiled("Visual", Sp("Tiles/plataforma"), new Vector2((x0 + x1) / 2f, top + 0.12f - h / 2f),
+            Tiled("Visual", TSp("plataforma"), new Vector2((x0 + x1) / 2f, top + 0.12f - h / 2f),
                   new Vector2(x1 - x0, h), 2, go.transform);
+            // pontas arredondadas (sem elas a plataforma terminava num corte reto)
+            var pe = TSpOpt("plataforma_esq");
+            var pd = TSpOpt("plataforma_dir");
+            if (pe != null && pd != null)
+            {
+                float cw = pe.bounds.size.x, cy = top + 0.12f - pe.bounds.size.y / 2f;
+                Spr("Ponta esquerda", pe, new Vector2(x0 + cw / 2f, cy), 3, 1f, go.transform);
+                Spr("Ponta direita", pd, new Vector2(x1 - cw / 2f, cy), 3, 1f, go.transform);
+            }
         }
 
         internal static void Thorns(float x0, float x1, float y)
@@ -564,7 +655,7 @@ namespace Iracema.EditorTools
             p.SetParent(cp.transform);
             p.position = new Vector3(x, ground + 0.1f, 0f);
             cp.respawnPoint = p;
-            Decor("Elementos/torch", x - 1.2f, ground, -4, 1f);
+            Decor("Elementos/torch", x - 1.2f, ground, -4, 1.5f);
         }
 
         internal static void Decor(string sprite, float x, float y, int order, float scale)
@@ -580,6 +671,9 @@ namespace Iracema.EditorTools
 
         internal static Pickup Pick(string sprite, float x, float y, PickupKind kind, int amount, float scale)
         {
+            // itens pequenos gerados (32 px/unidade) ficam proporcionais à Iracema (~1,6 m):
+            // Seiva/fruto/concha ~0,35-0,45 m e subarmas ~0,6 m, independente da escala pedida
+            if (sprite.StartsWith("Gerados/")) scale = kind == PickupKind.Subarma ? Pickup.SubweaponScale : Pickup.ItemScale;
             var go = Spr(kind.ToString(), Sp(sprite), new Vector2(x, y), 15, scale);
             go.layer = Layers.Pickup;
             var p = go.AddComponent<Pickup>();
@@ -634,8 +728,9 @@ namespace Iracema.EditorTools
 
         internal static void Cobra(float x, float y, float range, bool spitter = false)
         {
-            var c = Enemy<Cobra>(spitter ? "Cobra Cuspideira" : "Cobra", x, y, "Inimigos/cobra_00", 0.75f,
-                                 new Vector2(0.8f, 1.1f), 1, new Vector2(0.7f, 0.9f));
+            // escala 0,55: levantada a cobra tem ~0,85 m (antes 1,2 m, quase a altura da Iracema)
+            var c = Enemy<Cobra>(spitter ? "Cobra Cuspideira" : "Cobra", x, y, "Inimigos/cobra_00", 0.55f,
+                                 new Vector2(0.6f, 0.8f), 1, new Vector2(0.55f, 0.66f));
             c.frames = Frames("Inimigos/cobra", 8);
             c.maxHealth = 2;
             c.patrolRange = range;
@@ -675,6 +770,8 @@ namespace Iracema.EditorTools
         internal static void Begin(Transform parent)
         {
             level = parent;
+            grounds.Clear();
+            TileRoot = Art + "/Tiles";
             font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
         }
 

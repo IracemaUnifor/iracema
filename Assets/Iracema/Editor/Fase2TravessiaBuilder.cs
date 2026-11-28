@@ -41,6 +41,7 @@ namespace Iracema.EditorTools
         public static void Build()
         {
             Fase2Builder.ConfigureArt();
+            Fase1Builder.ConfigureArt(); // tiles novos da mata (bordas, parede, plataforma) usados aqui também
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject("Fase2 Travessia").transform;
             Fase1Builder.Begin(level);
@@ -560,7 +561,8 @@ namespace Iracema.EditorTools
             go.transform.position = new Vector3(x, top - 0.15f, 0f);
             go.AddComponent<BoxCollider2D>().size = new Vector2(2.6f, 0.3f);
             go.AddComponent<Rigidbody2D>();
-            Fase1Builder.Spr("Visual", Sp("Gerados/vitoria_regia"), new Vector2(x, top - 0.12f), 3, 1.8f, go.transform);
+            // folha de 12 px (×1,8 a 32 px/u = 0,68 m) com o centro 0,3 abaixo do topo: a borda de cima fica onde os pés pisam
+            Fase1Builder.Spr("Visual", Sp("Gerados/vitoria_regia"), new Vector2(x, top - 0.3f), 3, 1.8f, go.transform);
             var m = go.AddComponent<PlataformaMovel>();
             m.travel = new Vector2(0f, rise);
             m.period = period;

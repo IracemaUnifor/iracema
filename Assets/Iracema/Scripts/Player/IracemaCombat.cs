@@ -31,6 +31,14 @@ namespace Iracema
         public float spearHeight = 1.1f;
         public float crouchSpearHeight = 0.55f;
 
+        [Header("Combo: golpe 2 (cabo em arco para cima) e golpe 3 (lança para baixo, dano dobrado)")]
+        public Vector2 combo2Window = new Vector2(0.22f, 0.7f);
+        public Vector2 combo2Box = new Vector2(1.3f, 1.8f);
+        public Vector2 combo2Offset = new Vector2(0.55f, 1.4f);
+        public Vector2 combo3Window = new Vector2(0.34f, 0.76f);
+        public Vector2 combo3Box = new Vector2(1.9f, 1.3f);
+        public Vector2 combo3Offset = new Vector2(1f, 0.6f);
+
         [Header("Subarma (arco)")]
         public Sprite arrowSprite;
         public int arrowDamage = 2;
@@ -46,11 +54,12 @@ namespace Iracema
         public float knifeSpeed = 16f;
         public float knifeRange = 6f;
 
-        [Header("Subarma (tocha): arco parabólico, vira fogo no chão")]
+        [Header("Subarma (tocha): jogada no chão à frente dos pés (água benta do Castlevania), vira fogo")]
         public Sprite torchSprite;
         public Sprite[] fireFrames;
         public int torchDamage = 2;
-        public Vector2 torchThrow = new Vector2(6.5f, 7.5f);
+        [Tooltip("Velocidade do arremesso (x para frente, y para cima). Arco curto: cai ~1,5 m à frente dos pés.")]
+        public Vector2 torchToss = new Vector2(2.4f, 3.4f);
         public float throwDuration = 0.35f;
 
         [Header("Dano")]
@@ -73,9 +82,11 @@ namespace Iracema
         Animator anim;
         SpriteRenderer sr;
         float invulnerable;
+        float dashGuard; // iframes do dash (sem piscar)
         bool busy; // dano ou tiro em andamento
         readonly HashSet<IDamageable> swingHits = new HashSet<IDamageable>();
         bool wasAttacking;
+        int lastStep = -1;
 
         void Awake()
         {
@@ -94,6 +105,7 @@ namespace Iracema
         void Update()
         {
             invulnerable -= Time.deltaTime;
+            dashGuard -= Time.deltaTime;
             if (sr != null)
                 sr.enabled = IsDead || invulnerable <= 0f || Mathf.Repeat(Time.time, 0.12f) < 0.08f;
             if (IsDead || busy) return;
@@ -109,22 +121,34 @@ namespace Iracema
         void SpearDamage()
         {
             bool attacking = controller.Attacking;
-            if (attacking && !wasAttacking)
-            {
-                swingHits.Clear();
-                AudioManager.Play(Sfx.Spear);
-            }
+            if (attacking && !wasAttacking) lastStep = -1;
             wasAttacking = attacking;
             if (!attacking) return;
 
             var info = anim.GetCurrentAnimatorStateInfo(0);
-            if (info.shortNameHash != AttackState) return;
+            int h = info.shortNameHash;
+            int step = h == AttackState ? 0 : h == IracemaController.Combo2State ? 1 : h == IracemaController.Combo3State ? 2 : -1;
+            if (step < 0) return;
+            if (step != lastStep)
+            {
+                // cada golpe do combo pode acertar de novo o mesmo inimigo
+                lastStep = step;
+                swingHits.Clear();
+                AudioManager.Play(Sfx.Spear);
+            }
             float t = info.normalizedTime;
-            if (t < activeWindow.x || t > activeWindow.y) return;
+            Vector2 window = step == 0 ? activeWindow : step == 1 ? combo2Window : combo3Window;
+            if (t < window.x || t > window.y) return;
 
-            var center = (Vector2)transform.position + new Vector2(Facing * spearForward, SpearY);
-            if (Hits.Box(center, spearBox, Layers.EnemyMask, spearDamage, transform.position, swingHits) > 0)
+            Vector2 offset = step == 0 ? new Vector2(spearForward, SpearY) : step == 1 ? combo2Offset : combo3Offset;
+            Vector2 box = step == 0 ? spearBox : step == 1 ? combo2Box : combo3Box;
+            int damage = step == 2 ? spearDamage * 2 : spearDamage;
+            var center = (Vector2)transform.position + new Vector2(Facing * offset.x, offset.y);
+            if (Hits.Box(center, box, Layers.EnemyMask, damage, transform.position, swingHits) > 0)
+            {
                 AudioManager.Play(Sfx.Hit);
+                if (step == 2) CameraFollow.Shake(0.12f, 0.12f);
+            }
         }
 
         float SpearY => controller.Crouching ? crouchSpearHeight : spearHeight;
@@ -206,9 +230,10 @@ namespace Iracema
                 case Subweapon.Tocha:
                 {
                     AudioManager.Play(Sfx.Jump);
-                    // arco parabólico: sobe com vy e cai pela gravidade (y = vy·t − g·t²/2)
-                    var p = Projectile.Spawn(torchSprite, pos, new Vector2(Facing * torchThrow.x, torchThrow.y), true,
-                                             torchDamage, 1.6f, new Vector2(0.4f, 0.4f), 1.8f);
+                    // arco curto e baixo (estilo Castlevania): sai da mão, cai logo à frente dos pés
+                    // e acende o fogo no chão (y = vy·t − g·t²/2). Agachada, sai mais rente ao chão.
+                    var p = Projectile.Spawn(torchSprite, pos, new Vector2(Facing * torchToss.x, torchToss.y), true,
+                                             torchDamage, 1.6f, new Vector2(0.45f, 0.45f), 1.9f);
                     p.lifetime = 3f;
                     p.spin = -Facing * 540f;
                     var frames = fireFrames;
@@ -235,7 +260,7 @@ namespace Iracema
 
         public void Hurt(int amount, Vector2 from)
         {
-            if (IsDead || invulnerable > 0f) return;
+            if (IsDead || invulnerable > 0f || dashGuard > 0f) return;
             RunState.Damage(amount);
             AudioManager.Play(Sfx.Hurt);
             CameraFollow.Shake(0.15f, 0.12f);
@@ -341,6 +366,9 @@ namespace Iracema
             Unlock();
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
         }
+
+        /// <summary>Iframes do dash: nada machuca a Iracema por <paramref name="seconds"/> (sem piscar o sprite).</summary>
+        public void DashGuard(float seconds) => dashGuard = Mathf.Max(dashGuard, seconds);
 
         public void FaceTowards(float x) => controller.Face(x >= transform.position.x ? 1 : -1);
 

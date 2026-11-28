@@ -127,7 +127,7 @@ namespace Iracema
         void Spit()
         {
             if (Player == null) return;
-            var from = (Vector2)transform.position + new Vector2(Facing * 0.5f, 1.2f);
+            var from = (Vector2)transform.position + new Vector2(Facing * 0.4f, 0.85f); // boca da cobra (escala 0,55)
             var to = (Vector2)Player.transform.position + Vector2.up * 0.8f;
             const float gScale = 1.4f;
             var v = Ballistics.LaunchVelocity(from, to, Physics2D.gravity.y * gScale, 1.5f);
