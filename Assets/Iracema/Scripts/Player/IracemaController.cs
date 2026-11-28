@@ -29,6 +29,10 @@ namespace Iracema
         [SerializeField] float recargaDash = 0.3f;
         [Tooltip("Iframes: o dash inteiro é invulnerável e mais este tempo depois que ele acaba.")]
         [SerializeField] float protecaoAposDash = 0.3f;
+        [Tooltip("Tempo para a velocidade do dash virar a de andar/correr (sem tranco ao sair do dash ou ao aterrissar).")]
+        [SerializeField] float transicaoDash = 0.16f;
+        [Tooltip("Apertar o pulo até este tempo depois do dash ainda conta como dash-pulo.")]
+        [SerializeField] float puloAposDash = 0.12f;
         [SerializeField] float ghostInterval = 0.035f;
         [Tooltip("Fração da altura do colisor enquanto agachada.")]
         [SerializeField, Range(0.3f, 1f)] float crouchHeight = 0.6f;
@@ -60,7 +64,7 @@ namespace Iracema
         float lastTapTime = -1f, jumpHeld, baseGravity;
         int current;
         bool dashing, airDashUsed, dashMomentum;
-        float dashLeft, dashCd, ghostT;
+        float dashLeft, dashCd, ghostT, dashEndTime = -10f;
         int dashDir = 1;
         IracemaCombat combat;
         int comboStep;
@@ -162,8 +166,15 @@ namespace Iracema
             running = dir != 0 && (tapRun || shift);
 
             // Cast curto para baixo: não depende do contato da física, que some por um frame quando o colisor muda de tamanho.
-            grounded = rb.linearVelocity.y <= 0.01f && rb.Cast(Vector2.down, groundFilter, groundHits, 0.05f) > 0;
-            if (grounded) { airDashUsed = false; if (!dashing) dashMomentum = false; }
+            // Tolerância de 0,15 m/s: em cima de vitória-régia/tronco que sobe, a física empurra a Iracema um
+            // pouquinho para cima e ela "perdia o chão" (pose de pulo e pulo que falhava).
+            grounded = rb.linearVelocity.y <= 0.15f && rb.Cast(Vector2.down, groundFilter, groundHits, 0.05f) > 0;
+            if (grounded)
+            {
+                airDashUsed = false;
+                // aterrissou de um dash-pulo: a velocidade desacelera suave (ver FixedUpdate), sem tranco
+                if (!dashing && dashMomentum && rb.linearVelocity.y <= 0.01f) { dashMomentum = false; dashEndTime = Time.time; }
+            }
             dashCd -= Time.deltaTime;
 
             // ---- Dash: impulso reto para frente, sem gravidade, com iframes no começo.
@@ -234,6 +245,8 @@ namespace Iracema
 
             if (jumpPressed && grounded && !crouching && !attacking)
             {
+                // pulou logo depois do dash: conta como dash-pulo (mantém o embalo)
+                if (Time.time - dashEndTime < puloAposDash) dashMomentum = true;
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpSpeed);
                 grounded = false;
                 jumpHeld = 0f;
@@ -287,8 +300,7 @@ namespace Iracema
         {
             dashing = false;
             rb.gravityScale = baseGravity;
-            // freia: sai do dash na velocidade de corrida, não para seco
-            rb.linearVelocity = new Vector2(dashDir * runSpeed, rb.linearVelocity.y);
+            dashEndTime = Time.time; // a velocidade cai aos poucos no FixedUpdate (transicaoDash)
         }
 
         void FixedUpdate()
@@ -302,7 +314,17 @@ namespace Iracema
             // Ataque no chão e agachada travam o passo; no ar mantém o controle horizontal.
             bool locked = crouching || (attacking && grounded);
             float speed = dashMomentum ? velocidadeDash : running ? runSpeed : walkSpeed;
-            rb.linearVelocity = new Vector2(locked ? 0f : moveX * speed, rb.linearVelocity.y);
+            float target = locked ? 0f : moveX * speed;
+            float vx = rb.linearVelocity.x;
+            if (locked) vx = 0f;
+            else if (dashMomentum && !grounded)
+                // no ar depois do dash-pulo: solto, plana com o embalo; virando, freia rápido
+                vx = Mathf.MoveTowards(vx, target, (moveX == 0f ? 10f : 45f) * Time.fixedDeltaTime);
+            else if (Time.time - dashEndTime < transicaoDash)
+                // saída do dash / aterrissagem: da velocidade do dash até a de andar/correr, sem degrau
+                vx = Mathf.MoveTowards(vx, target, velocidadeDash / Mathf.Max(0.01f, transicaoDash) * Time.fixedDeltaTime);
+            else vx = target;
+            rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
         }
 
         void Animate()

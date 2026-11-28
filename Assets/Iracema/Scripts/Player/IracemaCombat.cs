@@ -25,11 +25,19 @@ namespace Iracema
         public int spearDamage = 1;
         [Tooltip("Trecho da animação de ataque (0..1) em que a lança machuca.")]
         public Vector2 activeWindow = new Vector2(0.3f, 0.85f);
-        public Vector2 spearBox = new Vector2(1.6f, 0.7f);
+        public Vector2 spearBox = new Vector2(1.8f, 1.3f);
         [Tooltip("Distância do centro da caixa de golpe à frente da Iracema.")]
-        public float spearForward = 0.95f;
-        public float spearHeight = 1.1f;
-        public float crouchSpearHeight = 0.55f;
+        public float spearForward = 1f;
+        public float spearHeight = 0.95f;
+        public float crouchSpearHeight = 0.5f;
+
+        [Header("Combo: golpe 2 (cabo em arco para cima) e golpe 3 (lança para baixo, dano dobrado)")]
+        public Vector2 combo2Window = new Vector2(0.22f, 0.7f);
+        public Vector2 combo2Box = new Vector2(1.2f, 1.6f);
+        public Vector2 combo2Offset = new Vector2(0.5f, 1.25f);
+        public Vector2 combo3Window = new Vector2(0.34f, 0.76f);
+        public Vector2 combo3Box = new Vector2(1.7f, 1.2f);
+        public Vector2 combo3Offset = new Vector2(0.9f, 0.55f);
 
         [Header("Combo: golpe 2 (cabo em arco para cima) e golpe 3 (lança para baixo, dano dobrado)")]
         public Vector2 combo2Window = new Vector2(0.22f, 0.7f);
@@ -214,7 +222,7 @@ namespace Iracema
                 {
                     AudioManager.Play(Sfx.Arrow);
                     var p = Projectile.Spawn(arrowSprite, pos, new Vector2(Facing * arrowSpeed, 0f), true, arrowDamage,
-                                             0f, new Vector2(0.6f, 0.15f), 1.5f);
+                                             0f, new Vector2(0.6f, 0.45f), 1.5f); // flecha com área generosa para bichos pequenos
                     p.lifetime = 1.6f;
                     break;
                 }
@@ -222,7 +230,7 @@ namespace Iracema
                 {
                     AudioManager.Play(Sfx.Spear);
                     var p = Projectile.Spawn(knifeSprite, pos, new Vector2(Facing * knifeSpeed, 0f), true, knifeDamage,
-                                             0f, new Vector2(0.45f, 0.45f), 1.6f);
+                                             0f, new Vector2(0.6f, 0.6f), 1.6f);
                     p.lifetime = knifeRange / knifeSpeed;
                     p.spin = -Facing * 1080f;
                     break;
