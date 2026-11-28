@@ -33,11 +33,11 @@ namespace Iracema
 
         [Header("Combo: golpe 2 (cabo em arco para cima) e golpe 3 (lança para baixo, dano dobrado)")]
         public Vector2 combo2Window = new Vector2(0.22f, 0.7f);
-        public Vector2 combo2Box = new Vector2(1.2f, 1.6f);
-        public Vector2 combo2Offset = new Vector2(0.5f, 1.25f);
+        public Vector2 combo2Box = new Vector2(1.2f, 1.5f);
+        public Vector2 combo2Offset = new Vector2(0.45f, 1.1f);
         public Vector2 combo3Window = new Vector2(0.34f, 0.76f);
-        public Vector2 combo3Box = new Vector2(1.7f, 1.2f);
-        public Vector2 combo3Offset = new Vector2(0.9f, 0.55f);
+        public Vector2 combo3Box = new Vector2(1.7f, 1.1f);
+        public Vector2 combo3Offset = new Vector2(0.8f, 0.5f);
 
         [Header("Subarma (arco)")]
         public Sprite arrowSprite;
