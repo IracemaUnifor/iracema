@@ -29,5 +29,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Iracema/Scenes/Fase5_Lagoa.unity
     guid: 34adf38aaba969347b37a2a81bee6586
+  - enabled: 1
+    path: Assets/Iracema/Scenes/Fase3_Sertao.unity
+    guid: f072c732d1e88a04d86d0dffadeb17f0
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

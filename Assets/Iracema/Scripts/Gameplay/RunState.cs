@@ -14,7 +14,13 @@ namespace Iracema
     /// </summary>
     public static class RunState
     {
-        public const int MaxHealth = 5;
+        /// <summary>Vida com que toda fase começa (5 corações).</summary>
+        public const int BaseMaxHealth = 5;
+        /// <summary>Máximo de corações extras que dá para juntar numa fase (5 + 5 = 10).</summary>
+        public const int MaxExtraHearts = 5;
+        /// <summary>Corações extras pegos ao longo da fase: somam aos 5 do começo.</summary>
+        public static int ExtraHearts { get; private set; }
+        public static int MaxHealth => BaseMaxHealth + ExtraHearts;
         public const int MaxSeiva = 99;
 
         public static int Health { get; private set; } = MaxHealth;
@@ -44,6 +50,7 @@ namespace Iracema
         /// <summary>Começa a fase com vida cheia e o progresso salvo.</summary>
         public static void BeginPhase(Vector2 spawn)
         {
+            ExtraHearts = 0;
             Health = MaxHealth;
             Seiva = SaveSystem.SavedSeiva;
             Conchas = SaveSystem.SavedConchas;
@@ -69,6 +76,15 @@ namespace Iracema
 
         public static void Heal(int amount)
         {
+            Health = Mathf.Min(MaxHealth, Health + amount);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Coração coletável: um coração a mais na barra (até <see cref="MaxExtraHearts"/>) e cura.
+        /// Com a barra já no máximo, só cura.</summary>
+        public static void AddHeart(int amount = 1)
+        {
+            ExtraHearts = Mathf.Min(MaxExtraHearts, ExtraHearts + amount);
             Health = Mathf.Min(MaxHealth, Health + amount);
             Changed?.Invoke();
         }
@@ -145,6 +161,7 @@ namespace Iracema
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
+            ExtraHearts = 0;
             Health = MaxHealth;
             Seiva = 0;
             Conchas = 0;

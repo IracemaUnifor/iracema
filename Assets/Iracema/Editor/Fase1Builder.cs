@@ -829,9 +829,6 @@ namespace Iracema.EditorTools
                 hud.hearts[i] = Img($"Coracao{i + 1}", stage, hud.heartFull);
                 Place(hud.hearts[i].rectTransform, -405 + i * 27, 252, 25, 22);
             }
-            var seivaIcon = Img("SeivaIcone", stage, Sp("Gerados/seiva"));
-            Place(seivaIcon.rectTransform, -125, 252, 18, 24);
-            hud.seivaText = Txt("Seiva", stage, "00", 24, TextAnchor.MiddleLeft, new Color32(140, 235, 150, 255), -70, 252, 70);
 
             var frame = Img("Moldura", stage, panel, true);
             Place(frame.rectTransform, -8, 252, 50, 48);
@@ -841,10 +838,11 @@ namespace Iracema.EditorTools
             hud.subweaponName = Txt("NomeSubarma", stage, "", 18, TextAnchor.MiddleLeft, Gold, 82, 262, 120);
             hud.subweaponCost = Txt("Custo", stage, "—", 16, TextAnchor.MiddleLeft, Cream, 82, 240, 120);
 
-            Txt("ConchasRotulo", stage, "CONCHAS", 18, TextAnchor.MiddleLeft, Gold, 245, 252, 100);
-            var shell = Img("ConchaIcone", stage, Sp("Gerados/concha"));
-            Place(shell.rectTransform, 318, 252, 26, 24);
-            hud.conchasText = Txt("Conchas", stage, "00000", 24, TextAnchor.MiddleLeft, Cream, 397, 252, 120);
+            // Seiva no canto direito da barra (as conchas saíram do HUD)
+            Txt("SeivaRotulo", stage, "SEIVA", 18, TextAnchor.MiddleLeft, Gold, 245, 252, 100);
+            var seivaIcon = Img("SeivaIcone", stage, Sp("Gerados/seiva"));
+            Place(seivaIcon.rectTransform, 318, 252, 18, 24);
+            hud.seivaText = Txt("Seiva", stage, "00", 24, TextAnchor.MiddleLeft, new Color32(140, 235, 150, 255), 397, 252, 120);
 
             // ---- inventário: painel próprio com as três armas (teclas 1, 2, 3; Tab troca)
             var inv = Img("Inventario", stage, panel, true);

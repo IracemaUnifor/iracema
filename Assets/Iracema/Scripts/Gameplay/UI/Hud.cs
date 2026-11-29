@@ -91,8 +91,29 @@ namespace Iracema
                     Mathf.Clamp01(boss.Health / (float)boss.maxHealth), Time.deltaTime);
         }
 
+        /// <summary>Corações extras pegos na fase: cria mais ícones na barra, seguindo a fileira.</summary>
+        void EnsureHearts()
+        {
+            if (hearts == null || hearts.Length == 0 || hearts.Length >= RunState.MaxHealth) return;
+            var list = new System.Collections.Generic.List<Image>(hearts);
+            var last = hearts[hearts.Length - 1];
+            if (last == null) return;
+            float step = hearts.Length > 1 && hearts[hearts.Length - 2] != null
+                ? last.rectTransform.anchoredPosition.x - hearts[hearts.Length - 2].rectTransform.anchoredPosition.x
+                : last.rectTransform.sizeDelta.x + 2f;
+            while (list.Count < RunState.MaxHealth)
+            {
+                var img = Instantiate(last, last.transform.parent);
+                img.name = $"Coracao{list.Count + 1}";
+                img.rectTransform.anchoredPosition = last.rectTransform.anchoredPosition + new Vector2(step * (list.Count - hearts.Length + 1), 0f);
+                list.Add(img);
+            }
+            hearts = list.ToArray();
+        }
+
         void Refresh()
         {
+            EnsureHearts();
             if (hearts != null)
                 for (int i = 0; i < hearts.Length; i++)
                     if (hearts[i] != null)

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Iracema
 {
-    public enum PickupKind { Seiva, Fruto, Concha, Subarma }
+    public enum PickupKind { Seiva, Fruto, Concha, Subarma, Coracao }
 
     /// <summary>
     /// Item coletável: Seiva (munição das subarmas), Fruto (cura), Concha (pontuação) ou Subarma.
@@ -29,6 +29,8 @@ namespace Iracema
 
         void Start()
         {
+            // as conchas saíram do jogo: as que ficaram nas cenas viram Seiva
+            if (kind == PickupKind.Concha) VirarSeiva();
             start = transform.position;
             phase = Random.value * 6f;
         }
@@ -47,12 +49,27 @@ namespace Iracema
                 Collect();
         }
 
+        void VirarSeiva()
+        {
+            kind = PickupKind.Seiva;
+            amount = amount >= 50 ? 2 : 1;
+            if (SeivaSprite == null) return;
+            foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (sr.sprite == null || !sr.sprite.name.ToLowerInvariant().Contains("concha")) continue;
+                float k = sr.sprite.bounds.size.y / Mathf.Max(0.01f, SeivaSprite.bounds.size.y);
+                sr.sprite = SeivaSprite;
+                sr.transform.localScale *= k; // mesmo tamanho na tela que a concha tinha
+            }
+        }
+
         void Collect()
         {
             switch (kind)
             {
                 case PickupKind.Seiva: RunState.AddSeiva(amount); break;
                 case PickupKind.Fruto: RunState.Heal(amount); break;
+                case PickupKind.Coracao: RunState.AddHeart(amount); break;
                 case PickupKind.Concha: RunState.AddConchas(amount); break;
                 case PickupKind.Subarma: RunState.Collect(subweapon); break;
             }
@@ -61,12 +78,13 @@ namespace Iracema
             Destroy(gameObject);
         }
 
-        /// <summary>Solta Seiva e conchas que pulam para os lados (inimigos e quebráveis).</summary>
+        /// <summary>Solta Seiva que pula para os lados (inimigos e quebráveis). As conchas que o inimigo
+        /// soltaria viram Seiva a mais: 1 gota (ou 3 para os chefes, que valiam 100 conchas ou mais).</summary>
         public static void SpawnDrops(Vector3 at, int seiva, int conchas)
         {
-            // escala 1,3 (sprites de 32 px/unidade): Seiva/concha com ~0,5 m, bem visíveis ao lado da Iracema (~1,6 m)
-            for (int i = 0; i < seiva; i++) Drop(at, PickupKind.Seiva, 1, SeivaSprite, ItemScale);
-            if (conchas > 0) Drop(at, PickupKind.Concha, conchas, ConchaSprite, ItemScale);
+            // escala 1,3 (sprites de 32 px/unidade): Seiva com ~0,5 m, bem visível ao lado da Iracema (~1,6 m)
+            int extra = conchas >= 100 ? 3 : conchas > 0 ? 1 : 0;
+            for (int i = 0; i < seiva + extra; i++) Drop(at, PickupKind.Seiva, 1, SeivaSprite, ItemScale);
         }
 
         static void Drop(Vector3 at, PickupKind kind, int amount, Sprite sprite, float scale)

@@ -10,6 +10,8 @@ namespace Iracema
         public const string Fase2 = "Fase2_Rio";
         public const string Fase2b = "Fase2_Travessia";
         public const string Fase3 = "Fase3_Sertao";
+        /// <summary>Dunas e litoral (ainda não existe: enquanto isso, o fim da Fase 3 volta ao menu).</summary>
+        public const string Fase4 = "Fase4_Litoral";
         public const string Fase5 = "Fase5_Lagoa";
         /// <summary>Cena final da história (enquanto não existir, o fim da Fase 5 volta ao menu).</summary>
         public const string Conclusao = "Conclusao";
@@ -40,6 +42,7 @@ namespace Iracema
         public const string Menu = "musica_menu";
         public const string Fase1 = "musica_fase1";
         public const string Fase2 = "musica_fase2";
+        public const string Fase3 = "musica_fase3";
         public const string Fase5 = "musica_fase5";
         public const string Boss = "musica_chefe";
     }
