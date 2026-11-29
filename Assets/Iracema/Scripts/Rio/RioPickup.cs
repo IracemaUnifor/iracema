@@ -37,6 +37,7 @@ namespace Iracema
             {
                 case PickupKind.Seiva: RunState.AddSeiva(amount); break;
                 case PickupKind.Fruto: RunState.Heal(amount); break;
+                case PickupKind.Coracao: RunState.AddHeart(amount); break;
                 case PickupKind.Concha: RunState.AddConchas(amount); break;
                 case PickupKind.Subarma: RunState.Collect(subweapon); break;
             }

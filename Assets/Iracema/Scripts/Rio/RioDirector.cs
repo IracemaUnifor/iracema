@@ -519,6 +519,7 @@ namespace Iracema
 
         void Coletavel(PickupKind kind, float y, int amount, Subweapon sub = Subweapon.Nenhuma, string message = null)
         {
+            if (kind == PickupKind.Concha) kind = PickupKind.Seiva; // as conchas saíram do jogo: viram Seiva
             var sprite = kind switch
             {
                 PickupKind.Seiva => seiva,
