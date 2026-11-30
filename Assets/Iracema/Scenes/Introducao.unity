@@ -168,8 +168,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -24, y: -20}
-  m_SizeDelta: {x: 500, y: 20}
+  m_AnchoredPosition: {x: -10, y: -14}
+  m_SizeDelta: {x: 90, y: 40}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &305662176
 MonoBehaviour:
@@ -208,7 +208,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0de41eddf1ad9d577d47363b3e42b0c6, type: 3}
-    m_FontSize: 12
+    m_FontSize: 10
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -219,7 +219,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "ENTER: AVAN\xC7AR    ESC: PULAR"
+  m_Text: "ESPA\xC7O: AVAN\xC7A\nESC: PULA"
 --- !u!222 &305662178
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1170,11 +1170,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 415560562}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -10}
+  m_SizeDelta: {x: 832, y: 468}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &1018722363
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1268,7 +1268,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0de41eddf1ad9d577d47363b3e42b0c6, type: 3}
-    m_FontSize: 18
+    m_FontSize: 16
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -1278,7 +1278,7 @@ MonoBehaviour:
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
-    m_LineSpacing: 1.2
+    m_LineSpacing: 1.05
   m_Text: 
 --- !u!114 &1153174669
 MonoBehaviour:
@@ -1320,7 +1320,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -60, y: -36}
+  m_SizeDelta: {x: -48, y: -14}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1164602639
 MonoBehaviour:
@@ -1371,8 +1371,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -214}
-  m_SizeDelta: {x: 900, y: 112}
+  m_AnchoredPosition: {x: 0, y: -240}
+  m_SizeDelta: {x: 920, y: 84}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1248355921
 MonoBehaviour:
@@ -1560,28 +1560,70 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Iracema.IntroCutscene
   panels:
   - image: {fileID: 0}
-    text: "Onde outrora fora o caminho das \xE1guas, agora ergue-se um centro de saberes e encontros."
-    hold: 4
+    art: quadro_1
+    text: Fortaleza, Dezembro de 2026
+    hold: 3.5
   - image: {fileID: 0}
-    text: "Entre os quadros e mem\xF3rias, o passado e o presente se encontram."
-    hold: 4
+    art: quadro_1
+    text: "Yara atravessa o campus da Unifor a caminho do acervo de arte. Na agenda, um trabalho sobre cultura e mem\xF3ria. Para ela, s\xF3 mais uma tarefa da semana."
+    hold: 3.5
   - image: {fileID: 0}
-    text: "Na grande sala, entre tantas obras e mem\xF3rias, uma pintura de destaque parece chamar por ela."
-    hold: 4
+    art: quadro_2
+    text: "No pesco\xE7o, leva o pingente que herdou da av\xF3, um artefato passado de gera\xE7\xE3o em gera\xE7\xE3o"
+    hold: 3.5
   - image: {fileID: 0}
-    text: "Diante da lenda, o olhar que busca a pr\xF3pria hist\xF3ria."
-    hold: 4
+    art: quadro_2
+    text: "Sua av\xF3 sempre contou que seus antepassados eram os Tabajaras, um povo ind\xEDgena do Cear\xE1. Ela nunca levou isso muito a s\xE9rio."
+    hold: 3.5
   - image: {fileID: 0}
-    text: A lenda desperta, revelando o caminho que transcende o tempo.
-    hold: 4
+    art: quadro_3
+    text: "\u201CUma obra preserva mais do que tinta\u201D, diz a mediadora ao grupo. \u201CPreserva tamb\xE9m os olhares que passaram por ela.\u201D"
+    hold: 3.5
   - image: {fileID: 0}
-    text: "A realidade se dissolve diante da lenda, e a floresta ancestral clama por sua guardi\xE3."
-    hold: 4
+    art: quadro_3
+    text: "Yara j\xE1 n\xE3o presta aten\xE7\xE3o. No centro do sal\xE3o, uma pintura de Iracema prende o seu olhar."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_4
+    text: "Iracema, de lan\xE7a em punho, no meio da mata. Atr\xE1s dela, uma trilha some entre as \xE1rvores."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_4
+    text: "Yara poderia jurar que, por um instante, a mulher da pintura virou o rosto em sua dire\xE7\xE3o."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_5
+    text: "O murm\xFArio do sal\xE3o desaparece. O pingente esquenta contra a pele, e a tinta come\xE7a a se mover."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_5
+    text: "Sem saber bem por qu\xEA, Yara estende a m\xE3o e toca a tela."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_5b
+    text: "A mata transborda da moldura e invade a sala. Yara sente o pr\xF3prio corpo mudar de forma."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_6
+    text: "Cheiro de terra molhada. Onde havia paredes, agora h\xE1 mata fechada e, mais adiante, a fuma\xE7a de uma aldeia."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_6
+    text: "Para este lugar, ela \xE9 Iracema. Para si mesma, ainda \xE9 Yara."
+    hold: 3.5
+  - image: {fileID: 0}
+    art: quadro_6
+    text: "Se existe um caminho de volta, ele segue as \xE1guas."
+    hold: 3.5
   picture: {fileID: 1018722364}
   content: {fileID: 415560563}
   caption: {fileID: 1153174668}
   charactersPerSecond: 35
   nextScene: Fase1_Mata
+  autoAdvance: 0
+  zoomAmount: 0.02
+  panAmount: 0
+  motionDuration: 14
 --- !u!4 &1528896667
 Transform:
   m_ObjectHideFlags: 0

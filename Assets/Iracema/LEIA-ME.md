@@ -41,7 +41,7 @@ O mouse também funciona: passar por cima seleciona, clicar confirma, clicar nas
 | --- | --- |
 | Música do menu | Coloque um arquivo chamado `musica_menu` (.ogg/.wav/.mp3) em `Resources/Iracema/Audio` |
 | Sons de interface | `Resources/Iracema/Audio/ui_*.wav` (substitua mantendo o nome) |
-| Arte dos quadros da introdução | Coloque `quadro_1.png` … `quadro_6.png` em `Art/Intro` e rode o menu de novo, ou arraste no componente *IntroCutscene* |
+| Arte dos quadros da introdução | Substitua os arquivos em `Resources/Iracema/Intro/` (mesmo nome). Veja `Art/Intro/LEIA-ME-INTRODUCAO.md` |
 | Textos da narração | Componente *IntroCutscene* na cena Introducao |
 | Ações dos botões | Evento *On Confirm* de cada botão (Inspector) |
 | Nomes das cenas | `Scripts/Core/SceneNames.cs` |

@@ -246,55 +246,59 @@ namespace Iracema.EditorTools
             var group = content.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
 
+            // Arte em cima (16:9) e narração embaixo, sem cobrir a imagem.
             var picture = NewImage("Quadro", content, null);
-            Stretch(picture.rectTransform);
+            var prt = picture.rectTransform;
+            prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 1f);
+            prt.anchoredPosition = new Vector2(0, -10);
+            prt.sizeDelta = new Vector2(832, 468);
             picture.preserveAspect = true;
             picture.enabled = false;
 
             var box = NewImage("Narracao", content, Sp("panel"), sliced: true);
-            Place(box.rectTransform, 0, -214, 900, 112);
-            var caption = NewText("Texto", box.transform, "", 18, TextAnchor.MiddleCenter, Cream);
-            Stretch(caption.rectTransform, 30, 18);
+            Place(box.rectTransform, 0, -240, 920, 84);
+            var caption = NewText("Texto", box.transform, "", 16, TextAnchor.MiddleCenter, Cream);
+            Stretch(caption.rectTransform, 24, 7);
             caption.horizontalOverflow = HorizontalWrapMode.Wrap;
-            caption.lineSpacing = 1.2f;
+            caption.lineSpacing = 1.05f;
             caption.supportRichText = true;
 
-            var hint = NewText("Dica", stage, "ENTER: AVANÇAR    ESC: PULAR", 12, TextAnchor.UpperRight, Cream);
+            var hint = NewText("Dica", stage, "ESPAÇO: AVANÇA\nESC: PULA", 10, TextAnchor.UpperRight, Cream);
             hint.color = new Color(Cream.r, Cream.g, Cream.b, 0.6f);
             hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = new Vector2(1, 1);
-            hint.rectTransform.anchoredPosition = new Vector2(-24, -20);
-            hint.rectTransform.sizeDelta = new Vector2(500, 20);
+            hint.rectTransform.anchoredPosition = new Vector2(-10, -14); // na margem lateral, fora da arte
+            hint.rectTransform.sizeDelta = new Vector2(90, 40);
 
             var cutscene = new GameObject("IntroCutscene").AddComponent<IntroCutscene>();
             cutscene.picture = picture;
             cutscene.content = group;
             cutscene.caption = caption;
 
-            // Narração dos quadros 1 a 6 (Storyboard / Documento de Narrativas).
-            string[] lines =
+            // Narração dos quadros 1 a 6 (Storyboard / Documento de Narrativas — Prólogo).
+            // As artes ficam em Resources/Iracema/Intro/quadro_N.png e são carregadas pelo nome;
+            // painéis seguidos com a mesma arte trocam só o texto.
+            var script = new (string art, string text)[]
             {
-                "Onde outrora fora o caminho das águas, agora ergue-se um centro de saberes e encontros.",
-                "Entre os quadros e memórias, o passado e o presente se encontram.",
-                "Na grande sala, entre tantas obras e memórias, uma pintura de destaque parece chamar por ela.",
-                "Diante da lenda, o olhar que busca a própria história.",
-                "A lenda desperta, revelando o caminho que transcende o tempo.",
-                "A realidade se dissolve diante da lenda, e a floresta ancestral clama por sua guardiã.",
+                ("quadro_1", "Fortaleza, Dezembro de 2026"),
+                ("quadro_1", "Yara atravessa o campus da Unifor a caminho do acervo de arte. Na agenda, um trabalho sobre cultura e memória. Para ela, só mais uma tarefa da semana."),
+                ("quadro_2", "No pescoço, leva o pingente que herdou da avó, um artefato passado de geração em geração"),
+                ("quadro_2", "Sua avó sempre contou que seus antepassados eram os Tabajaras, um povo indígena do Ceará. Ela nunca levou isso muito a sério."),
+                ("quadro_3", "“Uma obra preserva mais do que tinta”, diz a mediadora ao grupo. “Preserva também os olhares que passaram por ela.”"),
+                ("quadro_3", "Yara já não presta atenção. No centro do salão, uma pintura de Iracema prende o seu olhar."),
+                ("quadro_4", "Iracema, de lança em punho, no meio da mata. Atrás dela, uma trilha some entre as árvores."),
+                ("quadro_4", "Yara poderia jurar que, por um instante, a mulher da pintura virou o rosto em sua direção."),
+                ("quadro_5", "O murmúrio do salão desaparece. O pingente esquenta contra a pele, e a tinta começa a se mover."),
+                ("quadro_5", "Sem saber bem por quê, Yara estende a mão e toca a tela."),
+                ("quadro_5b", "A mata transborda da moldura e invade a sala. Yara sente o próprio corpo mudar de forma."),
+                ("quadro_6", "Cheiro de terra molhada. Onde havia paredes, agora há mata fechada e, mais adiante, a fumaça de uma aldeia."),
+                ("quadro_6", "Para este lugar, ela é Iracema. Para si mesma, ainda é Yara."),
+                ("quadro_6", "Se existe um caminho de volta, ele segue as águas."),
             };
-            cutscene.panels = new IntroPanel[lines.Length];
-            for (int i = 0; i < lines.Length; i++)
-                cutscene.panels[i] = new IntroPanel { text = lines[i], image = FindIntroArt(i + 1), hold = 4f };
+            cutscene.panels = new IntroPanel[script.Length];
+            for (int i = 0; i < script.Length; i++)
+                cutscene.panels[i] = new IntroPanel { art = script[i].art, text = script[i].text, hold = 3.5f };
 
             SaveScene(SceneNames.Intro);
-        }
-
-        static Sprite FindIntroArt(int number)
-        {
-            foreach (var ext in new[] { "png", "jpg", "jpeg" })
-            {
-                var s = AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtIntro}/quadro_{number}.{ext}");
-                if (s != null) return s;
-            }
-            return null;
         }
 
         static void BuildPhase1() => BuildPhasePlaceholder(SceneNames.Fase1, "FASE 1 — A MATA",
