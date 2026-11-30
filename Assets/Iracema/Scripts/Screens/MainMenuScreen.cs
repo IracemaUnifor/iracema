@@ -26,7 +26,7 @@ namespace Iracema
         void Start()
         {
             SceneFader.FadeIn();
-            AudioManager.PlayMusic(Music.Menu);
+            AudioManager.PlaySceneMusic(SceneNames.Title);
             if (loadButton != null) loadButton.SetInteractable(SaveSystem.HasSave);
             ShowMain();
         }

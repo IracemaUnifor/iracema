@@ -12,6 +12,7 @@ namespace Iracema
         public string sceneName = SceneNames.Fase1;
         public IracemaCombat player;
         public Transform spawnPoint;
+        [Tooltip("Reserva: só toca se nenhuma faixa da tabela Music.ForScene existir para esta cena.")]
         public string musicName = Music.Fase1;
         public string title = "FASE 1 — A MATA";
         [TextArea] public string subtitle = "Da aldeia, Iracema parte em busca de seu destino.";
@@ -37,8 +38,7 @@ namespace Iracema
         {
             RunState.Save(sceneName);
             SceneFader.FadeIn();
-            AudioManager.StopMusic();
-            AudioManager.PlayMusic(musicName);
+            AudioManager.PlaySceneMusic(sceneName, musicName);
             yield return new WaitForSeconds(0.6f);
             Hud.ShowTitle(title, subtitle, 2.5f);
         }

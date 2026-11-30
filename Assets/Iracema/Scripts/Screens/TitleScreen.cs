@@ -17,7 +17,7 @@ namespace Iracema
         void Start()
         {
             SceneFader.FadeIn(1.2f);
-            AudioManager.PlayMusic(Music.Menu);
+            AudioManager.PlaySceneMusic(SceneNames.Title);
         }
 
         void Update()
