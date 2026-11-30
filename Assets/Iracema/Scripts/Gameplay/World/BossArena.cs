@@ -28,6 +28,7 @@ namespace Iracema
         public string sceneToSave = SceneNames.Fase1;
         [Tooltip("Onde a Iracema volta se cair num buraco/na água durante a luta (dentro da arena). Vazio = última tocha.")]
         public Transform respawnPoint;
+        [Tooltip("Reserva: depois da luta volta à faixa da cena; este nome só é usado se a cena não tiver uma.")]
         public string musicAfter = Music.Fase1;
         [TextArea] public string victoryHint = "A PASSAGEM ESTÁ LIVRE. SIGA PARA O LESTE.";
 
@@ -73,7 +74,7 @@ namespace Iracema
             SetGates(true);
             if (respawnPoint != null) RunState.Checkpoint = respawnPoint.position;
             CameraFollow.SetBounds(cameraBounds);
-            AudioManager.PlayMusic(Music.Boss);
+            AudioManager.PlayMusic(Music.Boss, 1f, keepCurrentIfMissing: true);
 
             if (!introDone)
             {
@@ -95,7 +96,7 @@ namespace Iracema
             won = true;
             fighting = false;
             Hud.HideBoss();
-            AudioManager.PlayMusic(musicAfter);
+            AudioManager.ResumeSceneMusic(musicAfter);
             var p = IracemaCombat.Instance;
             yield return new WaitForSeconds(1f);
             if (p != null && !p.IsDead)
@@ -119,7 +120,7 @@ namespace Iracema
             Hud.HideBoss();
             SetGates(false);
             CameraFollow.ResetBounds();
-            AudioManager.PlayMusic(musicAfter);
+            AudioManager.ResumeSceneMusic(musicAfter);
         }
 
         void OnDrawGizmosSelected()

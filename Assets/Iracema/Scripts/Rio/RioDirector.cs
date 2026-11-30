@@ -85,8 +85,7 @@ namespace Iracema
         {
             RunState.Save(SceneNames.Fase2);
             SceneFader.FadeIn();
-            AudioManager.StopMusic();
-            AudioManager.PlayMusic(Resources.Load<AudioClip>("Iracema/Audio/" + Music.Fase2) != null ? Music.Fase2 : Music.Fase1);
+            AudioManager.PlaySceneMusic(SceneNames.Fase2);
             StartCoroutine(Run(startAct, false));
         }
 
@@ -108,7 +107,7 @@ namespace Iracema
                 died = true;
                 StopAllCoroutines();
                 StartCoroutine(SlowDown(0f, 1.2f));
-                Hud.HideBoss();
+                EndBoss();
                 Hud.ShowDeath(true);
             }
         }
@@ -217,7 +216,7 @@ namespace Iracema
                 }
                 yield return Wait(0f);
             }
-            Hud.HideBoss();
+            EndBoss();
             RunState.AddConchas(150);
             Hud.ShowHint("A criatura mergulha e desaparece na correnteza.", 3f);
             yield return Wait(2.5f);
@@ -318,7 +317,7 @@ namespace Iracema
                 }
                 yield return Wait(0f);
             }
-            Hud.HideBoss();
+            EndBoss();
             RunState.AddConchas(250);
             Hud.ShowHint("O jacaré afunda. Atrás da cachoeira, os símbolos do templo começam a brilhar.", 3.5f);
             yield return Wait(3f);
@@ -363,7 +362,7 @@ namespace Iracema
                 }
                 yield return Wait(0f);
             }
-            Hud.HideBoss();
+            EndBoss();
             RunState.AddConchas(500);
             yield return SpeedTo(0f, 2f);
             ClearWorld();
@@ -465,7 +464,14 @@ namespace Iracema
             e.gameObject.SetActive(true);
             boss = e;
             Hud.ShowBoss(e);
+            AudioManager.PlayMusic(Music.Boss, 1f, keepCurrentIfMissing: true);
             return e;
+        }
+
+        static void EndBoss()
+        {
+            Hud.HideBoss();
+            AudioManager.ResumeSceneMusic();
         }
 
         // =====================================================================================

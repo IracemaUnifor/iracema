@@ -41,6 +41,17 @@ namespace Iracema
         [Tooltip("Segundos para completar o movimento (o quadro pode durar menos ou mais).")]
         public float motionDuration = 14f;
 
+        [Header("Som (arquivos em Resources/Iracema/Audio)")]
+        [Tooltip("Ambiência do acervo desde o primeiro quadro: silêncio, passos, murmúrio.")]
+        public string ambienceTrack = Music.Museu;
+        [Tooltip("Quadro em que o murmúrio do salão some e entra a música de magia (a pintura começa a se mover).")]
+        public string ambienceFadeOutArt = "quadro_5";
+        [Tooltip("Música de magia da passagem pelo portal. Sem o arquivo, o quadro fica em silêncio.")]
+        public string portalTrack = Music.Portal;
+        [Tooltip("Quadro em que a pintura se abre e entra a percussão indígena.")]
+        public string musicStartArt = "quadro_5b";
+        public string musicTrack = Music.Intro;
+
         bool finished;
         CanvasGroup captionGroup;
         Coroutine motion;
@@ -50,7 +61,7 @@ namespace Iracema
         void Start()
         {
             SceneFader.FadeIn();
-            AudioManager.StopMusic();
+            AudioManager.PlayMusic(ambienceTrack, 1.5f); // sem o arquivo, a música do menu some em fade
 
             pictureBase = picture.rectTransform.anchoredPosition;
 
@@ -86,6 +97,7 @@ namespace Iracema
                 caption.text = "";
                 if (newArt)
                 {
+                    UpdateSound(panel.art);
                     current = sprite;
                     picture.sprite = sprite;
                     picture.enabled = sprite != null;
@@ -115,6 +127,12 @@ namespace Iracema
                 else yield return FadeGroup(captionGroup, 1f, 0f, 0.25f);
             }
             Finish();
+        }
+
+        void UpdateSound(string art)
+        {
+            if (art == musicStartArt) AudioManager.PlayMusic(musicTrack, 2.5f);
+            else if (art == ambienceFadeOutArt) AudioManager.PlayMusic(portalTrack, 3f); // sem o arquivo, só some em fade
         }
 
         IEnumerator Type(string full)
