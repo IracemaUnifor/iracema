@@ -81,7 +81,7 @@ namespace Iracema.EditorTools
 
             var hud = Fase1Builder.BuildSharedUI(level, out _, out _);
             var icons = hud.subweaponSprites;
-            if (icons != null && icons.Length > (int)Subweapon.Amuleto) icons[(int)Subweapon.Amuleto] = Sp("Elementos/amuleto");
+            if (icons != null && icons.Length > (int)Subweapon.Amuleto) icons[(int)Subweapon.Amuleto] = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Iracema/Resources/Iracema/Icones/amuleto.png");
             Fase2Builder.BuildStoryOverlay(hud.transform);
 
             var ctrl = new GameObject("PhaseController").AddComponent<PhaseController>();

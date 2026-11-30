@@ -25,6 +25,9 @@ namespace Iracema
 
         void Start()
         {
+            // dificuldade: mais tempo borbulhando antes de subir e, nos jatos fixos, mais folga entre um e outro
+            warn *= Dificuldade.AvisoPerigos;
+            if (!once) rest *= Dificuldade.IntervaloPerigos;
             t = -startDelay;
             Set(0f);
         }
@@ -53,7 +56,9 @@ namespace Iracema
                     }
                     break;
                 case State.Sobe:
-                    float k = t < 0.15f ? t / 0.15f : t > up - 0.25f ? Mathf.Clamp01((up - t) / 0.25f) : 1f;
+                    // no fácil a coluna sobe mais devagar (dá tempo de sair de cima)
+                    float rise = 0.15f / (Dificuldade.VelocidadeBichos * Dificuldade.VelocidadeBichos);
+                    float k = t < rise ? t / rise : t > up - 0.25f ? Mathf.Clamp01((up - t) / 0.25f) : 1f;
                     Set(k);
                     if (t >= up)
                     {

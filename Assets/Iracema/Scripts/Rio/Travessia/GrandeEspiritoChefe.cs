@@ -40,13 +40,13 @@ namespace Iracema
             {
                 case EnemyState.Patrulha: // escolhe um lado e voa até lá
                     if (timer < Time.deltaTime * 1.5f) targetX = Random.value < 0.5f ? minX + 2f : maxX - 2f;
-                    pos = Vector2.MoveTowards(pos, new Vector2(targetX, flyY + Mathf.Sin(Time.time * 2f) * 0.4f), (4f + Phase) * Time.deltaTime);
+                    pos = Vector2.MoveTowards(pos, new Vector2(targetX, flyY + Mathf.Sin(Time.time * 2f) * 0.4f), (4f + Phase) * Dificuldade.VelocidadeBichos * Time.deltaTime);
                     Facing = PlayerPos.x >= pos.x ? 1 : -1;
                     transform.position = pos;
                     if (Phase >= 2)
                     {
                         geyserClock += Time.deltaTime;
-                        if (geyserClock >= (Phase == 3 ? 1.1f : 1.6f))
+                        if (geyserClock >= (Phase == 3 ? 1.1f : 1.6f) * Dificuldade.IntervaloPerigos)
                         {
                             geyserClock = 0f;
                             Geyser(Mathf.Clamp(PlayerPos.x, minX + 0.5f, maxX - 0.5f), groundY, 6f, 0.75f);

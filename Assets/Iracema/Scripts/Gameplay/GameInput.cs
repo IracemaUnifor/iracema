@@ -27,6 +27,7 @@ namespace Iracema
         static Subweapon RawSlot => Down(Key.Digit1) || Down(Key.Numpad1) ? Subweapon.Arco
                                   : Down(Key.Digit2) || Down(Key.Numpad2) ? Subweapon.Faca
                                   : Down(Key.Digit3) || Down(Key.Numpad3) ? Subweapon.Tocha
+                                  : Down(Key.Digit4) || Down(Key.Numpad4) ? Subweapon.Amuleto
                                   : Subweapon.Nenhuma;
         public static bool Pause => Down(Key.Escape) || Down(Key.P) || Down(Key.Enter)
                                     || (Pad != null && Pad.startButton.wasPressedThisFrame);
@@ -38,6 +39,7 @@ namespace Iracema
         static Subweapon RawSlot => Input.GetKeyDown(KeyCode.Alpha1) ? Subweapon.Arco
                                   : Input.GetKeyDown(KeyCode.Alpha2) ? Subweapon.Faca
                                   : Input.GetKeyDown(KeyCode.Alpha3) ? Subweapon.Tocha
+                                  : Input.GetKeyDown(KeyCode.Alpha4) ? Subweapon.Amuleto
                                   : Subweapon.Nenhuma;
         public static bool Pause => Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)
                                     || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.JoystickButton7);

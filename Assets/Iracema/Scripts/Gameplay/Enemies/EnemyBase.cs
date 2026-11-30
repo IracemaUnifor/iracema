@@ -31,6 +31,7 @@ namespace Iracema
         public Sprite[] frames;
 
         public int Health { get; protected set; }
+        [System.NonSerialized] bool difficultyApplied;
         public EnemyState State { get; private set; } = EnemyState.Parado;
         public float StateTime { get; private set; }
         public int Facing { get; protected set; } = -1;
@@ -48,6 +49,21 @@ namespace Iracema
             rb = GetComponent<Rigidbody2D>();
             rb.freezeRotation = true;
             rb.sharedMaterial = new PhysicsMaterial2D("SemAtrito") { friction = 0f };
+            // Dificuldade: vida dos inimigos e quantos bichos comuns ficam na fase. Só os que já estão
+            // na cena ao carregar podem sair (cópias criadas durante o jogo, como lacaios, ficam).
+            if (!difficultyApplied)
+            {
+                difficultyApplied = true;
+                maxHealth = Dificuldade.AjustarVida(maxHealth);
+                // a cena ainda carregando = bicho colocado na fase (vindo de outra fase, o carregamento é
+                // em segundo plano e o relógio da fase ainda é o da anterior: por isso não basta o tempo)
+                bool placedInScene = !gameObject.scene.isLoaded || Time.timeSinceLevelLoad < 0.5f;
+                if (!(this is IArenaBoss) && placedInScene && Dificuldade.Removido(transform.position))
+                {
+                    gameObject.SetActive(false);
+                    return;
+                }
+            }
             Health = maxHealth;
             if (body != null) baseScale = body.transform.localScale;
         }

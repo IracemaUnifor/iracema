@@ -139,6 +139,28 @@ pedras, água, canoa vista de cima, água-viva e redemoinho foram gerados.
 
 As falas da Fase 5 (`Fase5Builder.cs`) são provisórias: troquem pelas do Documento de Narrativas.
 
+## Dificuldade, pausa e final
+
+**Novo Jogo** pergunta a dificuldade (fica salva para os próximos jogos; código em `Scripts/Core/Dificuldade.cs`):
+
+| | Estudante | Lutadora | Guerreira Lendária |
+| --- | --- | --- | --- |
+| Corações no começo de cada fase | 8 | 6 | 5 |
+| Vida de inimigos e chefes | 50% | 75% | 100% |
+| Bichos comuns na fase | ~50% | ~75% | todos |
+| Intervalo de pedras caindo e jatos | 1,7× | 1,3× | 1× |
+
+Os bichos que saem são sempre os mesmos (sorteio pela posição). Chefes e lacaios chamados por chefes nunca saem.
+
+**Pausa (Esc / P / Start):** continuar, salvar, carregar, volume da música e dos efeitos, tela cheia e sair para o menu.
+Salvar guarda a fase, a Seiva e as subarmas; ao carregar, a jornada recomeça no início da fase.
+
+**Inventário:** quatro espaços (arco, faca, tocha, amuleto) — teclas 1 a 4 ou Tab. Uma subarma que a Iracema já tem
+vira Seiva no baú (nada de item repetido entre fases).
+
+**Final:** menu **Iracema → Gerar Conclusão** cria a cena `Conclusao` (quadros 56 a 60 do Drive e a frase final do
+romance). O fim da Fase 5 já leva até ela; depois volta ao menu.
+
 ## Fluxo das telas
 
 ```

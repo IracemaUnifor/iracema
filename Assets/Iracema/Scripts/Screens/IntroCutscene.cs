@@ -102,7 +102,8 @@ namespace Iracema
                     picture.sprite = sprite;
                     picture.enabled = sprite != null;
                     StartMotion();
-                    captionGroup.alpha = 1f;
+                    // quadros com o texto já desenhado (conclusão) não mostram a caixa de legenda vazia
+                    captionGroup.alpha = string.IsNullOrEmpty(panel.text) ? 0f : 1f;
                     yield return FadeGroup(content, 0f, 1f, 0.8f);
                 }
                 else

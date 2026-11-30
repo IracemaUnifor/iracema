@@ -20,6 +20,12 @@ namespace Iracema
 
         float clock;
 
+        void Start()
+        {
+            interval *= Dificuldade.IntervaloPerigos;
+            warn *= Dificuldade.AvisoPerigos;
+        }
+
         void Update()
         {
             var p = IracemaCombat.Instance;

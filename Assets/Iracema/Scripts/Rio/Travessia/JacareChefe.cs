@@ -25,7 +25,7 @@ namespace Iracema
             {
                 case EnemyState.Patrulha:
                     Facing = PlayerPos.x >= transform.position.x ? 1 : -1;
-                    rb.linearVelocity = new Vector2(Facing * walkSpeed * (Phase == 3 ? 1.6f : 1f), rb.linearVelocity.y);
+                    rb.linearVelocity = new Vector2(Facing * walkSpeed * (Phase == 3 ? 1.6f : 1f) * Dificuldade.VelocidadeBichos, rb.linearVelocity.y);
                     if (timer >= 1.4f || Mathf.Abs(PlayerPos.x - transform.position.x) < 4f)
                     {
                         rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
@@ -69,7 +69,7 @@ namespace Iracema
                         }
                         break;
                     }
-                    float speed = dashSpeed * (Phase == 3 ? 1.3f : 1f);
+                    float speed = dashSpeed * (Phase == 3 ? 1.3f : 1f) * Dificuldade.VelocidadeBichos;
                     rb.linearVelocity = new Vector2(Facing * speed, rb.linearVelocity.y);
                     bool wall = (Facing > 0 && transform.position.x > maxX - 2.2f) || (Facing < 0 && transform.position.x < minX + 2.2f);
                     if (wall)

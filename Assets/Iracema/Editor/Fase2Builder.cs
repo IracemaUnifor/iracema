@@ -94,7 +94,7 @@ namespace Iracema.EditorTools
             dir.fruto = Sp1("Gerados/caju");
             dir.faca = Sp1("Gerados/faca");
             dir.tocha = Sp1("Gerados/tocha");
-            dir.amuleto = Sp("Elementos/amuleto");
+            dir.amuleto = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Iracema/Resources/Iracema/Icones/amuleto.png");
             dir.espuma = Sp("Gerados/espuma");
             dir.redemoinho = Frames("Gerados/redemoinho", 4);
 
@@ -374,7 +374,7 @@ namespace Iracema.EditorTools
         static void AdaptHud(Hud hud)
         {
             var icons = hud.subweaponSprites;
-            if (icons != null && icons.Length > (int)Subweapon.Amuleto) icons[(int)Subweapon.Amuleto] = Sp("Elementos/amuleto");
+            if (icons != null && icons.Length > (int)Subweapon.Amuleto) icons[(int)Subweapon.Amuleto] = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Iracema/Resources/Iracema/Icones/amuleto.png");
 
             void SetText(string path, string text)
             {

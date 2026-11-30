@@ -25,6 +25,8 @@ namespace Iracema
             base.Awake();
             rb.bodyType = RigidbodyType2D.Kinematic;
             home = transform.position;
+            speed *= Dificuldade.VelocidadeBichos;
+            shockEvery *= Dificuldade.IntervaloPerigos;
             clock = Random.Range(0f, shockEvery);
             if (shock != null) { shock.radius = shockRadius; shock.enabled = false; }
             if (aura != null) aura.enabled = false;

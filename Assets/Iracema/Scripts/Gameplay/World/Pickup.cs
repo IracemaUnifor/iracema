@@ -31,6 +31,8 @@ namespace Iracema
         {
             // as conchas saíram do jogo: as que ficaram nas cenas viram Seiva
             if (kind == PickupKind.Concha) VirarSeiva();
+            // subarma que a Iracema já tem (pegou numa fase anterior): vira Seiva, em vez de item repetido
+            else if (kind == PickupKind.Subarma && RunState.Has(subweapon)) SubarmaRepetidaViraSeiva();
             start = transform.position;
             phase = Random.value * 6f;
         }
@@ -60,6 +62,21 @@ namespace Iracema
                 float k = sr.sprite.bounds.size.y / Mathf.Max(0.01f, SeivaSprite.bounds.size.y);
                 sr.sprite = SeivaSprite;
                 sr.transform.localScale *= k; // mesmo tamanho na tela que a concha tinha
+            }
+        }
+
+        void SubarmaRepetidaViraSeiva()
+        {
+            kind = PickupKind.Seiva;
+            amount = 3;
+            message = "SUBARMA QUE VOCÊ JÁ TEM: +3 SEIVA.";
+            if (SeivaSprite == null) return;
+            foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (sr.sprite == null) continue;
+                float k = sr.sprite.bounds.size.y / Mathf.Max(0.01f, SeivaSprite.bounds.size.y);
+                sr.sprite = SeivaSprite;
+                sr.transform.localScale *= Mathf.Clamp(k, 0.5f, 2f);
             }
         }
 

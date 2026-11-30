@@ -347,7 +347,12 @@ namespace Iracema
             SceneFader.FadeIn(0.6f);
             transform.position = RunState.Checkpoint;
             rb.linearVelocity = Vector2.zero;
-            if (died) RunState.RestoreHealth();
+            if (died)
+            {
+                RunState.RestoreHealth();
+                // a tocha acesa salvou a Seiva: morrer volta para ela (não fica com a Seiva da hora da morte)
+                RunState.RestoreSeivaFromSave();
+            }
             IsDead = false;
             invulnerable = invulnerableTime;
             Unlock();

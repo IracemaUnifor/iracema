@@ -68,7 +68,8 @@ namespace Iracema
         {
             if (!active || talking) return;
             if (Player == null || Player.IsDead) return;
-            timer += Time.deltaTime;
+            // dificuldade: o relógio dos ataques anda mais devagar (aviso, ataque e descanso mais longos)
+            timer += Time.deltaTime * Dificuldade.VelocidadeBichos;
             Act();
         }
 
@@ -122,7 +123,7 @@ namespace Iracema
 
         protected void Minion(Vector2 at, float life = 9f)
         {
-            if (minionTemplate == null) return;
+            if (minionTemplate == null || !Allowed()) return;
             var m = Instantiate(minionTemplate, at, Quaternion.identity);
             m.gameObject.SetActive(true);
             spawned.Add(m.gameObject);
@@ -136,8 +137,24 @@ namespace Iracema
             base.Die();
         }
 
+        float shotBudget;
+
+        /// <summary>Dificuldade: deixa passar só uma fração dos projéteis/lacaios, de forma regular.</summary>
+        bool Allowed()
+        {
+            shotBudget += Dificuldade.ProjeteisChefes;
+            if (shotBudget < 1f) return false;
+            shotBudget -= 1f;
+            return true;
+        }
+
         protected void Shoot(Vector2 from, Vector2 velocity, float gravity, float scale = 2.2f)
         {
+            if (!Allowed()) return;
+            // mais lento, com a mesma curva: velocidade × v, gravidade × v²
+            float v = Dificuldade.VelocidadeBichos;
+            velocity *= v;
+            gravity *= v * v;
             if (projectileSprite == null) return;
             var p = Projectile.Spawn(projectileSprite, from, velocity, false, 1, gravity, new Vector2(0.4f, 0.4f), scale);
             p.lifetime = 5f;

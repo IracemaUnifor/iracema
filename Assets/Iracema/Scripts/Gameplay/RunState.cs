@@ -14,8 +14,8 @@ namespace Iracema
     /// </summary>
     public static class RunState
     {
-        /// <summary>Vida com que toda fase começa (5 corações).</summary>
-        public const int BaseMaxHealth = 5;
+        /// <summary>Vida com que toda fase começa: depende da dificuldade (8, 6 ou 5 corações).</summary>
+        public static int BaseMaxHealth => Dificuldade.CoracoesIniciais;
         /// <summary>Máximo de corações extras que dá para juntar numa fase (5 + 5 = 10).</summary>
         public const int MaxExtraHearts = 5;
         /// <summary>Corações extras pegos ao longo da fase: somam aos 5 do começo.</summary>
@@ -92,6 +92,13 @@ namespace Iracema
         public static void RestoreHealth()
         {
             Health = MaxHealth;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Volta a Seiva para a gravada no último save (tocha/checkpoint ou pausa).</summary>
+        public static void RestoreSeivaFromSave()
+        {
+            Seiva = Mathf.Clamp(SaveSystem.SavedSeiva, 0, MaxSeiva);
             Changed?.Invoke();
         }
 

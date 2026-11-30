@@ -41,6 +41,14 @@ namespace Iracema
             base.Awake();
             rb.bodyType = RigidbodyType2D.Kinematic;
             home = transform.position;
+            // dificuldade: bichos mais lentos e piranhas saltando mais baixo e com mais pausa
+            float v = Dificuldade.VelocidadeBichos;
+            speed *= v;
+            waveSpeed *= v;
+            swoopSpeed *= v;
+            airTime /= v;
+            jumpHeight *= Mathf.Lerp(0.85f, 1f, (v - 0.7f) / 0.3f);
+            restTime *= Dificuldade.IntervaloPerigos;
             cols = GetComponentsInChildren<Collider2D>();
             t = Random.value * 5f;
             if (jumper) Hide(true);

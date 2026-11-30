@@ -49,6 +49,7 @@ namespace Iracema
         public Image bossFill;
 
         static Hud instance;
+        static Sprite amuletoIcon;
         EnemyBase boss;
         Coroutine hintRoutine, titleRoutine;
         string currentHint;
@@ -56,6 +57,7 @@ namespace Iracema
 
         void Awake()
         {
+            EnsureSlots(4);
             instance = this;
             if (hintGroup != null) hintGroup.alpha = 0f;
             if (deathGroup != null) deathGroup.alpha = 0f;
@@ -89,6 +91,67 @@ namespace Iracema
             if (boss != null && bossFill != null)
                 bossFill.fillAmount = Mathf.MoveTowards(bossFill.fillAmount,
                     Mathf.Clamp01(boss.Health / (float)boss.maxHealth), Time.deltaTime);
+        }
+
+        /// <summary>
+        /// As cenas montadas antes do amuleto têm três espaços (arco, faca, tocha): cria o quarto
+        /// (amuleto, tecla 4) copiando o último e alarga o painel do inventário.
+        /// </summary>
+        void EnsureSlots(int count)
+        {
+            if (slotFrames == null || slotFrames.Length < 2 || slotFrames.Length >= count) return;
+            int have = slotFrames.Length;
+            var lastFrame = slotFrames[have - 1];
+            var panel = lastFrame.transform.parent as RectTransform;
+            float step = lastFrame.rectTransform.anchoredPosition.x - slotFrames[have - 2].rectTransform.anchoredPosition.x;
+            var frames = new System.Collections.Generic.List<Image>(slotFrames);
+            var icons = new System.Collections.Generic.List<Image>(slotIcons ?? new Image[0]);
+            var names = new System.Collections.Generic.List<Text>(slotNames ?? new Text[0]);
+            var lastKey = panel != null ? panel.Find($"EspacoTecla{have}") : null;
+            string[] labels = { "", "ARCO", "FACA", "TOCHA", "AMULETO" };
+
+            for (int n = have; n < count; n++)
+            {
+                var shift = new Vector2(step * (n - have + 1), 0f);
+                T Copy<T>(T src, string name) where T : Component
+                {
+                    var c = Instantiate(src, src.transform.parent);
+                    c.name = name;
+                    ((RectTransform)c.transform).anchoredPosition += shift;
+                    return c;
+                }
+                frames.Add(Copy(lastFrame, $"Espaco{n + 1}"));
+                if (icons.Count == have) icons.Add(Copy(slotIcons[have - 1], $"EspacoIcone{n + 1}"));
+                if (names.Count == have)
+                {
+                    var t = Copy(slotNames[have - 1], $"EspacoNome{n + 1}");
+                    t.text = n + 1 < labels.Length ? labels[n + 1] : "";
+                    names.Add(t);
+                }
+                if (lastKey != null)
+                {
+                    var k = Copy(lastKey.GetComponent<Text>(), $"EspacoTecla{n + 1}");
+                    k.text = (n + 1).ToString();
+                }
+            }
+            slotFrames = frames.ToArray();
+            slotIcons = icons.ToArray();
+            slotNames = names.ToArray();
+
+            // painel mais largo, sem mexer na borda esquerda
+            if (panel != null)
+            {
+                float extra = step * (count - have);
+                panel.sizeDelta += new Vector2(extra, 0f);
+                panel.anchoredPosition += new Vector2(extra / 2f, 0f);
+                foreach (RectTransform child in panel) child.anchoredPosition -= new Vector2(extra / 2f, 0f);
+                var title = panel.Find("InventarioTitulo");
+                if (title != null && title.GetComponent<Text>() != null)
+                {
+                    title.GetComponent<Text>().text = "ARMAS · TAB / 1 2 3 4";
+                    ((RectTransform)title).sizeDelta += new Vector2(extra, 0f);
+                }
+            }
         }
 
         /// <summary>Corações extras pegos na fase: cria mais ícones na barra, seguindo a fileira.</summary>
@@ -162,7 +225,14 @@ namespace Iracema
         Sprite WeaponSprite(Subweapon w)
         {
             int i = (int)w;
-            return subweaponSprites != null && i < subweaponSprites.Length ? subweaponSprites[i] : null;
+            var s = subweaponSprites != null && i < subweaponSprites.Length ? subweaponSprites[i] : null;
+            // cenas montadas antes do amuleto não têm o ícone dele no HUD
+            if (s == null && w == Subweapon.Amuleto)
+            {
+                if (amuletoIcon == null) amuletoIcon = Resources.Load<Sprite>("Iracema/Icones/amuleto");
+                s = amuletoIcon;
+            }
+            return s;
         }
 
         /// <summary>O ícone "salta" ao trocar de subarma.</summary>

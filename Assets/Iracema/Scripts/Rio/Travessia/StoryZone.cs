@@ -48,7 +48,12 @@ namespace Iracema
                 SceneFader.FadeIn(0.6f);
             }
             if (cenario != null) Cenario.Show(cenario, cenarioTint, 0.1f);
-            if (give != Subweapon.Nenhuma) RunState.Collect(give);
+            if (give != Subweapon.Nenhuma)
+            {
+                // já tem essa arma (pegou numa fase anterior): vira Seiva, para o quadro não repetir item
+                if (RunState.Has(give)) { RunState.AddSeiva(4); hint = "+4 SEIVA"; }
+                else RunState.Collect(give);
+            }
             if (heal > 0) RunState.Heal(heal);
             if (lines != null && lines.Length > 0)
             {
