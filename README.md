@@ -23,7 +23,8 @@ Jogo de ação e plataforma 2D no estilo *Classicvania*, desenvolvido para a dis
 | Movimentação da Iracema (andar, pular, agachar, lança) | ✅ Concluído |
 | Fase 1 — A Mata (começo, meio e fim + Onça da Mata) | ✅ Jogável; diálogos da Onça provisórios |
 | Fase 2 — O Rio | ⏳ Cartela provisória (o fim da Fase 1 já leva até ela) |
-| Fases 3 e 4 e conclusão | ⏳ A fazer |
+| Fase 3 — O Sertão | ✅ Jogável (gerada pelo menu) |
+| Fase 4 — O Litoral (dunas, vento, cais, Fantasma das Dunas) | ✅ Jogável (gerada pelo menu); arte dos fantasmas provisória |
 | Fase 5 — A Lagoa (margem, trapiche, ilha, Espírito da Lagoa) | ✅ Jogável (gerada pelo menu); falas provisórias |
 
 ## Como abrir o projeto
@@ -124,6 +125,26 @@ As fases dos chefes mudam com a vida: até 2/3, até 1/3 e o fim.
 Scripts em `Scripts/Rio` (canoa) e `Scripts/Rio/Travessia` (plataformas, nado, inimigos e chefes).
 As falas dos vilões são as do Documento de Narrativas. A arte vem do Drive (`Art/Fase2`: quadros e trechos do rio);
 pedras, água, canoa vista de cima, água-viva e redemoinho foram gerados.
+
+## Fase 4 — O Litoral
+
+**Iracema → Gerar Fase 4 (Litoral)** → `Fase4_Litoral` (recria a cena do zero). Quadros 35 a 43: a luz vai do dia
+à noite, com o tileset de areia (`Art/Fase4/Tiles`), os fundos do pôr do sol (`Art/Fase4/Fundos`) e a arte de
+`Assets/Sprites/Fases/litoral_sprites_unity`.
+
+| Parte | x | O que tem |
+| --- | --- | --- |
+| A. As dunas | 0–45 | Areia em degraus, coqueiros, caranguejos, cocos com Seiva |
+| B. O vento | 45–95 | Rajadas contra a Iracema (anda devagar, pulo encurta), areia solta que cede, gaivotas |
+| C. As vozes | 95–125 | O primeiro fantasma sai da areia; **amuleto** no baú; corredor baixo varrido pela **onda de areia** (amuleto ou dash) |
+| D. O cais | 125–163 | Tábuas sobre o mar (cair custa 2 de vida), tábua podre, barco que vai e volta, vento e gaivotas |
+| E. A noite | 163–186 | O céu escurece; tocha no baú; só as tochas e os fantasmas iluminam |
+| Chefe: Fantasma das Dunas (50) | 186–211 | Afunda e ressurge embaixo da Iracema, rajadas de areia. Fase 2: chama o coro de fantasmas (fala). Fase 3: onda de areia pela arena |
+| G. A última duna | 211–232 | A lagoa ao longe e a saída para a Fase 5 |
+
+Scripts em `Scripts/Litoral` (`Fantasma`, `FantasmaDasDunas`, `OndaDeAreia`); o vento é o `VentoQuente` do Sertão.
+As falas são as do Documento de Narrativas. A arte dos fantasmas (`Art/Fase4/Inimigos`) é **provisória**, gerada para o
+protótipo: troquem pela final mantendo os nomes dos arquivos.
 
 ## Fase 5 — A Lagoa
 
