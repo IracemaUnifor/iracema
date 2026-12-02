@@ -84,6 +84,7 @@ namespace Iracema
         float invulnerable;
         float dashGuard; // iframes do dash (sem piscar)
         bool busy; // dano ou tiro em andamento
+        float lastPit = -9f;
         readonly HashSet<IDamageable> swingHits = new HashSet<IDamageable>();
         bool wasAttacking;
         int lastStep = -1;
@@ -293,7 +294,9 @@ namespace Iracema
         /// <summary>Caiu num buraco: perde vida e volta ao checkpoint.</summary>
         public void FellIntoPit(int damage)
         {
-            if (IsDead) return;
+            // ela segue caindo até voltar à tocha: a água e o buraco logo abaixo cobravam duas vezes
+            if (IsDead || Time.time - lastPit < 0.6f) return;
+            lastPit = Time.time;
             RunState.Damage(damage);
             AudioManager.Play(Sfx.Hurt);
             Hud.FlashDamage();
