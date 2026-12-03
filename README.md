@@ -33,7 +33,7 @@ O jogo está completo: dá para jogar do título até a conclusão da história.
 
 ## Jogar sem o Unity
 
-1. Extraia o zip do build (Windows 10/11, 64 bits). Não abra o `.exe` de dentro do zip.
+1. Baixe o `Iracema-Jogo.zip` na [Release v1.0](https://github.com/IracemaUnifor/iracema/releases/latest) e extraia a pasta inteira (Windows 10/11, 64 bits). Não abra o `.exe` de dentro do zip.
 2. Abra `Iracema.exe`. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
 3. No menu, escolha **Novo Jogo** e a dificuldade.
 
